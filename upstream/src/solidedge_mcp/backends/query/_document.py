@@ -1,0 +1,293 @@
+"""Document properties, feature counts, reference planes, modeling mode, and recompute."""
+
+import contextlib
+from typing import Any
+
+from solidedge_mcp.backends.comutil import com_get
+from solidedge_mcp.backends.errors import error_result
+
+from ..constants import ModelingModeConstants
+from ..logging import get_logger
+
+_logger = get_logger(__name__)
+
+
+class DocumentQueryMixin:
+    """Mixin providing document-level query and inspection methods."""
+
+    def get_document_properties(self) -> dict[str, Any]:
+        """Get document properties and metadata"""
+        try:
+            doc = self.doc_manager.get_active_document()
+
+            properties = {
+                "name": com_get(doc, "Name", "Unknown"),
+                "path": com_get(doc, "FullName", "Unsaved"),
+                "modified": com_get(doc, "Dirty", False),
+                "read_only": com_get(doc, "ReadOnly", False),
+            }
+
+            # Summary info. com_get rather than hasattr: the probe reads False
+            # both for a member that is absent and for one whose getter raised.
+            summary = com_get(doc, "SummaryInfo")
+            if summary is not None:
+                for key, member in (
+                    ("title", "Title"),
+                    ("author", "Author"),
+                    ("subject", "Subject"),
+                    ("comments", "Comments"),
+                ):
+                    value = com_get(summary, member)
+                    if value is not None:
+                        properties[key] = value
+
+            # Add body topology info
+            try:
+                models = doc.Models
+                if models.Count > 0:
+                    body = models.Item(1).Body
+                    properties["volume_m3"] = body.Volume
+            except Exception:
+                pass
+
+            return properties
+        except Exception as e:
+            return error_result(e)
+
+    def set_document_property(self, name: str, value: str) -> dict[str, Any]:
+        """
+        Set a summary/document property (Title, Subject, Author, etc.).
+
+        Args:
+            name: Property name (Title, Subject, Author, Manager, Company,
+                  Category, Keywords, Comments)
+            value: Property value
+
+        Returns:
+            Dict with status
+        """
+        try:
+            doc = self.doc_manager.get_active_document()
+
+            # SummaryInfo contains standard document properties
+            summary = com_get(doc, "SummaryInfo")
+            if summary is None:
+                return {"error": "SummaryInfo not available on this document"}
+
+            prop_map = {
+                "Title": "Title",
+                "Subject": "Subject",
+                "Author": "Author",
+                "Manager": "Manager",
+                "Company": "Company",
+                "Category": "Category",
+                "Keywords": "Keywords",
+                "Comments": "Comments",
+            }
+
+            prop_attr = prop_map.get(name)
+            if prop_attr is None:
+                return {"error": f"Unknown property: {name}. Valid: {', '.join(prop_map.keys())}"}
+
+            setattr(summary, prop_attr, value)
+
+            return {"status": "set", "property": name, "value": value}
+        except Exception as e:
+            return error_result(e)
+
+    def get_feature_count(self) -> dict[str, Any]:
+        """Get count of features in the document"""
+        try:
+            doc = self.doc_manager.get_active_document()
+
+            counts = {}
+
+            for key, member in (
+                ("features", "DesignEdgebarFeatures"),
+                ("models", "Models"),
+                ("sketches", "ProfileSets"),
+                ("ref_planes", "RefPlanes"),
+                ("variables", "Variables"),
+            ):
+                collection = com_get(doc, member)
+                count = com_get(collection, "Count")
+                if count is not None:
+                    counts[key] = count
+
+            return counts
+        except Exception as e:
+            return error_result(e)
+
+    # QueryManager once carried a second list_features() of its own. It
+    # numbered DesignEdgebarFeatures from zero, so it counted the reference
+    # planes as features and every index it reported was three too high --
+    # the same bug fixed in get_feature_status. Nothing called it: the
+    # solidedge://model/features resource has always used
+    # feature_manager.list_features(), which enumerates Models.Item(n).Features
+    # and is the index every index-taking tool speaks. It is deleted rather
+    # than fixed, because two enumerations under one name is how they drift.
+
+    def get_ref_planes(self) -> dict[str, Any]:
+        """
+        List all reference planes in the active document.
+
+        Default planes: 1=Top/XY, 2=Right/YZ, 3=Front/XZ.
+        Additional planes are created with create_ref_plane_by_offset.
+
+        Returns:
+            Dict with list of reference planes and their indices
+        """
+        try:
+            doc = self.doc_manager.get_active_document()
+
+            ref_planes = com_get(doc, "RefPlanes")
+            if ref_planes is None:
+                return {"error": "Document does not have reference planes"}
+
+            planes = []
+
+            default_names = {1: "Top (XZ)", 2: "Front (XY)", 3: "Right (YZ)"}
+
+            for i in range(1, ref_planes.Count + 1):
+                try:
+                    plane = ref_planes.Item(i)
+                    plane_info: dict[str, Any] = {
+                        "index": i,
+                        "is_default": i <= 3,
+                    }
+
+                    try:
+                        plane_info["name"] = plane.Name
+                    except Exception:
+                        plane_info["name"] = default_names.get(i, f"RefPlane_{i}")
+
+                    with contextlib.suppress(Exception):
+                        plane_info["visible"] = plane.Visible
+
+                    planes.append(plane_info)
+                except Exception:
+                    planes.append({"index": i, "name": default_names.get(i, f"RefPlane_{i}")})
+
+            return {
+                "planes": planes,
+                "count": len(planes),
+                "note": "Use plane index (1-based) in "
+                "create_sketch_on_plane or "
+                "create_ref_plane_by_offset",
+            }
+        except Exception as e:
+            return error_result(e)
+
+    def get_modeling_mode(self) -> dict[str, Any]:
+        """
+        Get the current modeling mode (Ordered vs Synchronous).
+
+        Returns:
+            Dict with current mode
+        """
+        try:
+            doc = self.doc_manager.get_active_document()
+
+            try:
+                mode = doc.ModelingMode
+                if mode == ModelingModeConstants.seModelingModeSynchronous:
+                    mode_name = "synchronous"
+                elif mode == ModelingModeConstants.seModelingModeOrdered:
+                    mode_name = "ordered"
+                else:
+                    mode_name = f"unknown ({mode})"
+                return {"mode": mode_name, "mode_value": mode}
+            except Exception:
+                return {"error": "ModelingMode not available on this document type"}
+        except Exception as e:
+            return error_result(e)
+
+    def set_modeling_mode(self, mode: str) -> dict[str, Any]:
+        """
+        Set the modeling mode (Ordered vs Synchronous).
+
+        Args:
+            mode: 'ordered' or 'synchronous'
+
+        Returns:
+            Dict with status and new mode
+        """
+        try:
+            doc = self.doc_manager.get_active_document()
+
+            mode_map = {
+                "ordered": ModelingModeConstants.seModelingModeOrdered,
+                "synchronous": ModelingModeConstants.seModelingModeSynchronous,
+            }
+
+            mode_value = mode_map.get(mode.lower())
+            if mode_value is None:
+                return {"error": f"Invalid mode: {mode}. Use 'ordered' or 'synchronous'"}
+
+            try:
+                old_mode = doc.ModelingMode
+                doc.ModelingMode = mode_value
+                new_mode = doc.ModelingMode
+                return {
+                    "status": "changed",
+                    "old_mode": (
+                        "ordered"
+                        if old_mode == ModelingModeConstants.seModelingModeOrdered
+                        else "synchronous"
+                    ),
+                    "new_mode": (
+                        "ordered"
+                        if new_mode == ModelingModeConstants.seModelingModeOrdered
+                        else "synchronous"
+                    ),
+                }
+            except Exception as e:
+                return {"error": f"Cannot change modeling mode: {e}"}
+        except Exception as e:
+            return error_result(e)
+
+    def recompute(self) -> dict[str, Any]:
+        """
+        Recompute the active document and model.
+
+        Forces recalculation of all features.
+
+        Returns:
+            Dict with status
+        """
+        try:
+            doc = self.doc_manager.get_active_document()
+
+            # Try model-level recompute first
+            try:
+                models = doc.Models
+                if models.Count > 0:
+                    model = models.Item(1)
+                    model.Recompute()
+            except Exception:
+                pass
+
+            # Also try document-level recompute
+            with contextlib.suppress(Exception):
+                doc.Recompute()
+
+            return {"status": "recomputed"}
+        except Exception as e:
+            return error_result(e)
+
+    def recompute_document(self) -> dict[str, Any]:
+        """
+        Force a full document-level recompute.
+
+        Unlike recompute() which tries model-level first, this calls
+        PartDocument.Recompute() directly for a complete document rebuild.
+
+        Returns:
+            Dict with status
+        """
+        try:
+            doc = self.doc_manager.get_active_document()
+            doc.Recompute()
+            return {"status": "recomputed_document"}
+        except Exception as e:
+            return error_result(e)

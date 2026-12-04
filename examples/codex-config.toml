@@ -1,0 +1,12 @@
+[mcp_servers.solidedge-custom]
+command = 'C:\Projects\SolidEdge-MCP-Extended\.venv\Scripts\python.exe'
+args = ["-B", 'C:\Projects\SolidEdge-MCP-Extended\custom\parametric_server.py']
+
+[mcp_servers.solidedge-custom.env]
+PYTHONPATH = 'C:\Projects\SolidEdge-MCP-Extended\upstream\src'
+
+[mcp_servers.solidedge-custom.tools.manage_connection]
+approval_mode = "approve"
+
+[mcp_servers.solidedge-custom.tools.close_document]
+approval_mode = "approve"
