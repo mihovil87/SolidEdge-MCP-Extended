@@ -57,7 +57,7 @@ volume in cubic metres. The caller still compares those measurements against
 expected geometry. For STEP-001, the Solid Edge bounding box extended
 0.0025 mm beyond the vertex-derived bounds on each side. Use vertex-derived
 measurements when checking tight tolerances on this fixture.
-[Live validation results](validation.md#v012-release-candidate)
+[Live validation results](validation.md#v012)
 
 Other type and format combinations report
 `verification.status: not_performed` after identity and type readback.

@@ -1,10 +1,13 @@
 # Changelog
 
-## v0.1.2 release candidate
+## v0.1.2 - Template-Aware CAD Import
+
+Development prerelease.
 
 - Add explicit or application-default template selection to `import_file` while keeping the legacy plain-open path for bare calls.
 - Resolve ambiguous template choices before translation. Report sanitized stage diagnostics and measure STEP Part design-solid bounds and volume after translation.
-- Verify explicit and application-default template selection on Solid Edge 2021 with a generic AP242 Part. Confirm unresolved `auto` returns before translation. Record the offline regression results and the difference between vertex-derived bounds and Solid Edge's reported bounding box. [Validation results](docs/validation.md#v012-release-candidate)
+- Verify explicit and application-default template selection on Solid Edge 2021 with a generic AP242 Part. Confirm unresolved `auto` returns before translation. Record the difference between vertex-derived bounds and Solid Edge's reported bounding box.
+- Verify automatic Part template resolution for a private AP214 import, native save and reopen, and integration into an assembly. Simplify Geometry was enabled. Complete supplier-surface equivalence remains unverified. [Validation results](docs/validation.md#v012)
 
 ## v0.1.1
 

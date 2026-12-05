@@ -1,6 +1,6 @@
 # Validation scope
 
-## v0.1.2 release candidate
+## v0.1.2
 
 ### Offline regression and interface
 
@@ -61,10 +61,23 @@ closed solid, six planar faces, twelve edges, eight vertices and a volume of
 6000 mm³. A fresh SolidCraft readback and an independent Python check of the
 STEP shell, vertices and signed volume agreed with these values.
 
-AP214 through the new interface, Assembly, Draft, Sheet Metal, other
-formats or Solid Edge versions, and native save and reopen remain unverified
-live. The live validation used the template-aware routes. Translator logs
-and machine-specific paths remain local.
+### Supervised private AP214 workflow
+
+A private STEP AP214 model imported successfully as a native Part on Solid
+Edge 2021. Passing `target_type="part"` without a template resolved the
+configured Part template automatically. The Part was saved in native
+format, reopened successfully and integrated as a component in a native
+assembly.
+
+Simplify Geometry was enabled during translation. Complete supplier-surface
+equivalence remains unverified. The assembly exercise covered component
+integration. Native interference checking remains outside the validated scope
+and is planned research.
+
+Live template-aware translation evidence covers STEP Part targets.
+Translation to Assembly, Draft and Sheet Metal targets, other formats and
+other Solid Edge versions remains unverified. Public evidence for the
+private workflow is limited to this summary.
 
 ## v0.1.1 connection patch
 

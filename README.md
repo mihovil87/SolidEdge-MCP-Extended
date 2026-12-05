@@ -2,7 +2,7 @@
 
 **AI-assisted native CAD automation for Siemens Solid Edge**
 
-[![Release](https://img.shields.io/badge/release-v0.1.1%20preview-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.1)
+[![Release](https://img.shields.io/badge/release-v0.1.2%20prerelease-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.2)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](#requirements)
 [![Validation](https://img.shields.io/badge/live%20validation-Solid%20Edge%202021-blue)](docs/validation.md)
@@ -13,7 +13,7 @@ This independent project builds on [Tyler Wagler's SolidEdge-MCP](https://github
 
 > **Development preview.** The 125-tool count is the registered interface, not a claim that every tool works on every Solid Edge release. This is not a security-certified product or a Siemens-endorsed project.
 
-[Download v0.1.1](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.1) · [Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
+[v0.1.2 release](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.2) · [Source ZIP](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.1.2/SolidEdge-MCP-Extended-v0.1.2.zip) · [SHA-256](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.1.2/SolidEdge-MCP-Extended-v0.1.2.zip.sha256) · [Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
 
 ## What is extended?
 
@@ -38,10 +38,12 @@ The six new tools are:
 
 See [parameters, units and return values](docs/tools.md). General inherited capabilities and known unsupported operations are described in the [upstream README](upstream/README.md) and [verification status](upstream/reference/VERIFICATION_STATUS.md).
 
-The local v0.1.2 release candidate adds template selection to `import_file`.
+The v0.1.2 development prerelease adds template selection to `import_file`.
 On Solid Edge 2021, explicit and application-default templates both imported
-the same AP242 Part with matching vertex coordinates and volume within tolerance.
-The tool reference covers the v0.1.1 workaround. [Foreign CAD import](docs/tools.md#foreign-cad-import-v012) ? [Validation results](docs/validation.md#v012-release-candidate)
+the same generic AP242 Part with matching vertex coordinates and volume within tolerance.
+A private AP214 workflow verified automatic Part template resolution, native save and reopen,
+and integration of the saved Part into an assembly. Simplify Geometry was enabled.
+Complete supplier-surface equivalence remains unverified. [Foreign CAD import](docs/tools.md#foreign-cad-import-v012) · [Validation results](docs/validation.md#v012)
 
 ## How it works
 
@@ -67,7 +69,7 @@ The server uses the local Solid Edge COM API; a running, licensed installation i
 
 | Environment | Evidence |
 | --- | --- |
-| Solid Edge 2021 Community Edition, build 221.00.00.114 | v0.1.1 passed live attachment with startup fallback disabled and 125 tools discovered. The v0.1.0 baseline exercised six custom tools in live Ordered workflows. |
+| Solid Edge 2021 Community Edition, build 221.00.00.114 | v0.1.2 validated STEP AP242 and AP214 Part workflows. v0.1.1 verified attach-only connection, and v0.1.0 exercised the six custom tools in live Ordered workflows. |
 | Solid Edge 2025 / 2026 | Upstream project reports development against these versions; its documented live sweep used 2026. Extensions not independently live-tested on either version |
 | Other Solid Edge releases | Not established for the extensions; compatibility reports welcome |
 | Windows, 64-bit CPython 3.13.18 | Release environment used for validation |
@@ -75,7 +77,9 @@ The server uses the local Solid Edge COM API; a running, licensed installation i
 
 The recorded live results include an internal R3 round, five external chamfers, a centred parametric XY sketch and independent width, depth and extrusion-thickness edits. The saved native features and parameters were checked after reopen. Numerical sketch solver degrees of freedom were not measured.
 
-v0.1.1 passed 36 custom tests and 2,894 upstream tests offline. The upstream run skipped 75 tests and deselected 80 integration cases. See [measurements and limitations](docs/validation.md).
+v0.1.2 passed 71 custom tests and 2,894 inherited unit tests offline, with 75 inherited cases skipped. Integration and manual tests were outside the offline run. The interface comparison confirmed 125 tools, 40 resources, 15 resource templates and four prompts.
+
+On the generic AP242 fixture, Solid Edge's reported bounding box extended 0.0025 mm beyond the vertex-derived bounds on each side and exceeded the fixture's extent tolerance. [Measurements and limitations](docs/validation.md)
 
 ## Requirements
 
@@ -83,7 +87,7 @@ v0.1.1 passed 36 custom tests and 2,894 upstream tests offline. The upstream run
 - A locally installed, licensed copy of Solid Edge for live CAD operations. Community Edition is a licensed validation target and its non-commercial terms apply. A separate commercial-license probe is unnecessary for connection preflight. Compatibility evidence is specific to the tested build and operations.
 - Run the MCP server and Solid Edge in the same interactive Windows user session at compatible integrity levels. Use the validated 64-bit interpreter and pinned dependencies. A regular shell or sandbox can have a different identity, session, integrity level or interpreter even on the same machine.
 - An MCP client offering local stdio server registration.
-- Git for a checkout, or the source archive from the [release page](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.1).
+- Git for a checkout, or the source archive from the [release page](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.2).
 
 Python packages are installed separately. Solid Edge and Siemens COM type libraries are supplied by the user's installation. Do not run the server with administrator privileges merely to automate CAD.
 
@@ -98,10 +102,20 @@ Open PowerShell in a directory where you want the checkout:
 ```powershell
 git clone https://github.com/mihovil87/SolidEdge-MCP-Extended.git
 cd SolidEdge-MCP-Extended
-git checkout --detach v0.1.1
+git checkout --detach v0.1.2
 ```
 
-Alternatively, obtain the custom release ZIP and accompanying SHA-256 checksum from the release page, then compare the downloaded archive using `Get-FileHash -Algorithm SHA256`. A matching digest checks archive consistency, not publisher identity or absence of malicious code.
+For an archive installation, download the source ZIP and its checksum sidecar to the same directory. Verify and extract them in PowerShell.
+
+```powershell
+$zip = 'SolidEdge-MCP-Extended-v0.1.2.zip'
+$expected = ((Get-Content "${zip}.sha256" -Raw).Trim() -split '\s+')[0]
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) {
+    throw 'Source ZIP checksum mismatch'
+}
+Expand-Archive -LiteralPath $zip -DestinationPath .
+Set-Location SolidEdge-MCP-Extended-v0.1.2
+```
 
 ### 2. Install Python dependencies
 
@@ -144,7 +158,7 @@ Lengths passed to MCP tools are in **metres** unless the tool explicitly states 
 
 ## Development roadmap
 
-The v0.1.1 patch focuses on connection safety and compatibility. The v0.2.0 feature scope includes geometric selection, more general parametric sketches and multi-profile cutouts. Native Hole features, assembly modelling, interference checks, drawings and BOM improvements are subsequent research and development goals.
+The v0.2.0 feature scope includes geometric selection, more general parametric sketches and multi-profile cutouts. Native Hole features, assembly modelling, interference checks, drawings and BOM improvements are subsequent research and development goals.
 
 [See the public roadmap](docs/roadmap.md). Planned capabilities are not current features.
 
