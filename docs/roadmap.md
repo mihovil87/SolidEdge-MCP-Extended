@@ -1,0 +1,38 @@
+# Public development roadmap
+
+This roadmap describes the intended direction of SolidEdge-MCP-Extended. All future scopes are provisional and depend on evidence from live Solid Edge testing. Release numbers are targets, not dates or guarantees.
+
+| Target | Scope | Status |
+| --- | --- | --- |
+| v0.1.0 | Six additive tools for selected-edge features, parametric rectangles, sketch inspection and document targeting | Released development preview |
+| v0.2.0 | Geometric selection, advanced native parametric sketches, shared driving variables, multi-profile cutouts | Planned |
+| v0.3.0 | Native Hole features, including investigation of simple holes, counterbores, countersinks and thread specifications | Planned research |
+| v0.4.0 | Assembly relationships, component verification and interference detection | Planned |
+| v0.5.0 | Native engineering drawings, dimension retrieval, BOM and drawing updates | Planned |
+| v0.6.0 | Physical properties, interoperability and wider compatibility checks | Planned |
+| v0.7.0 | Advanced modelling and Synchronous operations | Planned research |
+| v1.0.0 | Mature, documented and systematically validated engineering workflow | Long-term target |
+
+## Next: v0.2.0
+
+- Geometric face and edge selection by measured properties, with ambiguity handling.
+- Parametric polygons and circles using native driving dimensions.
+- Shared variables and dimensional dependencies.
+- Finite and through-all multi-profile extruded cutouts.
+- Parametric circular cutout arrangements.
+- Measured regeneration, persistence and regression tests.
+
+Circular cutouts are native **ExtrudedCutout** features, not necessarily native **Hole** features. Native Hole development is a separate investigation. Existing upstream tools will be reused wherever suitable; an exposed tool is not necessarily a supported method on every version.
+
+## Cross-cutting priorities
+
+- Preserve upstream attribution and minimize unnecessary changes to the inherited implementation.
+- Improve compatibility documentation, reproducible examples and contribution guidance.
+- Review startup execution and dependency provenance, test runtime behavior in isolation, and strengthen release integrity.
+- Keep CAD tools general-purpose so they can be used in supervised agentic engineering workflows. Unattended task orchestration is not part of the current release.
+
+## Validation gate
+
+Before claiming a new capability is supported, document the tested Solid Edge build, intended native feature, measured geometry or relationships, independent parameter changes where applicable, save/reopen behavior, limitations and regression tests. Distinguish tool registration, offline tests, live verification and security review. Prefer generic disposable fixtures and avoid publishing proprietary CAD or machine-specific logs.
+
+Feedback and collaboration are welcome through [GitHub Issues](https://github.com/mihovil87/SolidEdge-MCP-Extended/issues). See [current validation](validation.md).
