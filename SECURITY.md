@@ -22,7 +22,9 @@ Use disposable data and a suitably isolated test environment for startup monitor
 
 Start Solid Edge manually and use `manage_connection(action="connect", start_if_needed=false)` through the registered local MCP. Match the application's interactive Windows user, desktop session and integrity level, and use the validated CPython 3.13.18 environment. Ordinary shells and sandbox accounts can have a different COM view. Diagnose attach-only failures from the intended MCP context and verify the application is open on the interactive desktop. Avoid shell COM probes, automatic retries and privilege, registry or licensing changes. Community Edition is licensed for use under its non-commercial terms. The preflight requires no separate commercial-license probe.
 
-After an unexpected native exception or a blocked COM call, suspend CAD writes and retain the operation details and last known saved state locally. Have the operator inspect the application and saved file and authorize resumption. Then attach with explicit `false` and re-identify the document before writing. Do not automatically retry the failed call, restart Solid Edge or kill a user-owned process.
+Attach-only mode disables startup fallback. The inherited connection backend still attempts to set `Application.DisplayAlerts=False`, which can change application settings.
+
+After an unexpected native exception or a blocked COM call, suspend CAD writes and retain the operation details and last known saved state locally. The operator must enforce this pause because the server does not automatically lock subsequent writes. Have the operator inspect the application and saved file and authorize resumption. Then attach with explicit `false` and re-identify the document before writing. Do not automatically retry the failed call, restart Solid Edge or kill a user-owned process.
 
 ## CAD document targeting and failure handling
 

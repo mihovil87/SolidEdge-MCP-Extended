@@ -2,7 +2,7 @@
 
 **AI-assisted native CAD automation for Siemens Solid Edge**
 
-[![Release](https://img.shields.io/badge/release-v0.1.0%20preview-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/badge/release-v0.1.1%20preview-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.1)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](#requirements)
 [![Validation](https://img.shields.io/badge/live%20validation-Solid%20Edge%202021-blue)](docs/validation.md)
@@ -13,7 +13,7 @@ This independent project builds on [Tyler Wagler's SolidEdge-MCP](https://github
 
 > **Development preview.** The 125-tool count is the registered interface, not a claim that every tool works on every Solid Edge release. This is not a security-certified product or a Siemens-endorsed project.
 
-[Download v0.1.0](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.0) · [Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
+[Download v0.1.1](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.1) · [Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
 
 ## What is extended?
 
@@ -62,7 +62,7 @@ The server uses the local Solid Edge COM API; a running, licensed installation i
 
 | Environment | Evidence |
 | --- | --- |
-| Solid Edge 2021 Community Edition, build 221.00.00.114 | Six custom tools exercised in live Ordered workflows on the v0.1.0 baseline. See the validation notes for the connection patch. |
+| Solid Edge 2021 Community Edition, build 221.00.00.114 | v0.1.1 passed live attachment with startup fallback disabled and 125 tools discovered. The v0.1.0 baseline exercised six custom tools in live Ordered workflows. |
 | Solid Edge 2025 / 2026 | Upstream project reports development against these versions; its documented live sweep used 2026. Extensions not independently live-tested on either version |
 | Other Solid Edge releases | Not established for the extensions; compatibility reports welcome |
 | Windows, 64-bit CPython 3.13.18 | Release environment used for validation |
@@ -70,7 +70,7 @@ The server uses the local Solid Edge COM API; a running, licensed installation i
 
 The recorded live results include an internal R3 round, five external chamfers, a centred parametric XY sketch and independent width, depth and extrusion-thickness edits. The saved native features and parameters were checked after reopen. Numerical sketch solver degrees of freedom were not measured.
 
-The reported offline baseline was 12 passing custom tests and 2,894 passing upstream tests (75 upstream skips). These are functional test results, not security audit results. See [measurements and limitations](docs/validation.md).
+v0.1.1 passed 36 custom tests and 2,894 upstream tests offline. The upstream run skipped 75 tests and deselected 80 integration cases. See [measurements and limitations](docs/validation.md).
 
 ## Requirements
 
@@ -78,7 +78,7 @@ The reported offline baseline was 12 passing custom tests and 2,894 passing upst
 - A locally installed, licensed copy of Solid Edge for live CAD operations. Community Edition is a licensed validation target and its non-commercial terms apply. A separate commercial-license probe is unnecessary for connection preflight. Compatibility evidence is specific to the tested build and operations.
 - Run the MCP server and Solid Edge in the same interactive Windows user session at compatible integrity levels. Use the validated 64-bit interpreter and pinned dependencies. A regular shell or sandbox can have a different identity, session, integrity level or interpreter even on the same machine.
 - An MCP client offering local stdio server registration.
-- Git for a checkout, or the source archive from the [release page](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.0).
+- Git for a checkout, or the source archive from the [release page](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.1).
 
 Python packages are installed separately. Solid Edge and Siemens COM type libraries are supplied by the user's installation. Do not run the server with administrator privileges merely to automate CAD.
 
@@ -93,7 +93,7 @@ Open PowerShell in a directory where you want the checkout:
 ```powershell
 git clone https://github.com/mihovil87/SolidEdge-MCP-Extended.git
 cd SolidEdge-MCP-Extended
-git checkout --detach v0.1.0
+git checkout --detach v0.1.1
 ```
 
 Alternatively, obtain the custom release ZIP and accompanying SHA-256 checksum from the release page, then compare the downloaded archive using `Get-FileHash -Algorithm SHA256`. A matching digest checks archive consistency, not publisher identity or absence of malicious code.
@@ -120,6 +120,8 @@ The stdio entry point is `custom/parametric_server.py`. Restart or reconnect the
 ### 4. Connect and inspect
 
 Start Solid Edge manually on your interactive Windows desktop. Call `manage_connection(action="connect", start_if_needed=false)`. Review the returned caption and version, then check the document list and identify the intended target. Begin with a disposable Ordered part.
+
+Attach-only mode disables startup fallback. The inherited connection backend still attempts to set `Application.DisplayAlerts=False`, so the call can change application settings.
 
 The v0.1.1 API retains `start_if_needed=true` as its default for existing callers. With `true`, including when the argument is omitted, the server may attempt startup once after a typed COM attach error with outer HRESULT `0x800401E3` (`MK_E_UNAVAILABLE`). The HRESULT is consistent both with an absent instance and with a running object that is inaccessible from the server's Windows context. Use explicit `false` for routine work and troubleshooting. See [connection diagnostics](docs/tools.md#connection-preflight).
 

@@ -4,9 +4,9 @@
 
 Offline validation on Windows with 64-bit CPython 3.13.18 passed 36 custom tests (24 new) and 2,894 inherited tests. The inherited run skipped 75 cases and deselected 80 integration cases. Offline stdio checks compared the candidate with the approved baseline and verified 125 tool registrations with matching schemas and defaults, 40 resources, 15 resource templates and four prompts.
 
-The operator confirmed successful live attach-only connection validation for the v0.1.1 candidate on Solid Edge 2021 Community Edition.
+Live validation through `solidedge-dev` verified successful attachment to Solid Edge 2021 Community Edition build `221.00.00.114` with `start_if_needed=false`. The validation recorded `connected=true` and `activation_attempted=false`, and discovered 125 tools.
 
-Startup fallback is covered by mocks and remains unverified live. The live negative attach-only test and new geometry and persistence tests were outside this run.
+Startup fallback is covered by mocks and remains unverified live. The live negative attach-only test and new geometry and persistence tests were outside this run. The original native exception remains unresolved.
 
 ## v0.1.0 live baseline
 

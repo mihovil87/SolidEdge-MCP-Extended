@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.1 — unreleased
+## v0.1.1
 
 - Recommend manually starting Solid Edge and explicitly passing `start_if_needed=false` in agent workflows.
 - Retain the default `true` for existing callers. Restrict its startup fallback to a typed attach failure with outer HRESULT `MK_E_UNAVAILABLE`.

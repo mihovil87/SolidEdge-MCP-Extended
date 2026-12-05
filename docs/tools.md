@@ -16,7 +16,7 @@ The result includes `activation_attempted`. On failure, `status` is `error` and 
 
 `hresult` contains the original unsigned COM code in hex when available. `effective_hresult` carries a distinct inner code if COM returned a dispatch exception with a nested HRESULT. `attach_error` preserves the first failure if fallback was attempted. Raw exception strings, COM descriptions and tracebacks are omitted from connection diagnostics to protect local data.
 
-Explicit `false` prevents startup. The legacy `true` default (including omission) permits one fallback attempt after typed `MK_E_UNAVAILABLE`. This outcome is consistent with both an absent instance and a running object inaccessible to the current Windows context. Access-denied and other unexpected errors return diagnostics without attempting activation. See [safe recovery](../SECURITY.md#connection-preflight-and-recovery).
+Explicit `false` prevents startup fallback. The inherited backend still attempts to set `Application.DisplayAlerts=False` after obtaining the application proxy, so attach-only mode can change application settings. The legacy `true` default (including omission) permits one fallback attempt after typed `MK_E_UNAVAILABLE`. This outcome is consistent with both an absent instance and a running object inaccessible to the current Windows context. Access-denied and other unexpected errors return diagnostics without attempting activation. See [safe recovery](../SECURITY.md#connection-preflight-and-recovery).
 
 ## Custom tool reference
 
