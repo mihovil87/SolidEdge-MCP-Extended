@@ -1,5 +1,47 @@
 # Validation scope
 
+## v0.1.2 template-aware import candidate
+
+Offline validation on Windows used pinned CPython 3.13.18. The custom suite
+passed 71 tests, including 35 new mocked import cases. The inherited unit
+suite passed 2,894 tests, skipped 75 and deselected 80 integration cases.
+Stdio discovery matched v0.1.1 with 125 tools, 40 resources, 15 resource
+templates and four prompts. The import tool gained two nullable optional input
+properties and updated help. Initialize and workflow guidance now covers
+template selection and partial results.
+
+Static inspection of the installed Solid Edge 2021 type libraries confirmed
+the four document type values and the members used for template handling and
+body measurement. The installed default paths, translation, geometry readback,
+format and type compatibility, and native persistence remain unverified live.
+
+### Proposed live validation
+
+1. Obtain separate operator authorization. Use registered `solidedge-dev`
+   in the interactive desktop with Solid Edge 2021 started manually. Attach
+   with `start_if_needed=false`, record build and caption, and confirm the
+   document list is empty. Verify actual installed template paths and type
+   mapping via read-only queries before translation, including
+   `app_config(property="get_template", doc_type=1)` for the Part default.
+   Confirm the template's units standard independently with the operator.
+2. Prepare a generic redistributable STEP Part with an independently checked
+   digest and geometry. For example, a 10 by 20 by 30 mm block from the origin
+   should have one solid, bounds [0, 0, 0] to [0.010, 0.020, 0.030] m, and
+   volume 0.000006 cubic metres. Agree on a tolerance before the run, for example
+   0.000001 m for each bound and 0.1% for volume. Stop if a verified fixture
+   is unavailable.
+3. Translate one disposable fixture through `import_file` with its verified
+   explicit Part template. Record the selected template, import response,
+   active identity and type, before and after document lists, body count,
+   measured bounds and volume, and any translator log. Keep machine-specific
+   paths and raw logs local. Use the concrete target-only route on a fresh
+   disposable case only after the default is verified and the operator
+   separately authorizes that test.
+4. After a native error or partial result, stop writes and inspect the state
+   before seeking permission to resume. Assembly, Draft, Sheet Metal, other
+   formats or versions, and native save and reopen need separate validation.
+   Save and reopen require separate authorization.
+
 ## v0.1.1 connection patch
 
 Offline validation on Windows with 64-bit CPython 3.13.18 passed 36 custom tests (24 new) and 2,894 inherited tests. The inherited run skipped 75 cases and deselected 80 integration cases. Offline stdio checks compared the candidate with the approved baseline and verified 125 tool registrations with matching schemas and defaults, 40 resources, 15 resource templates and four prompts.

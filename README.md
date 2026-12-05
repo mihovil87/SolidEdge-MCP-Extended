@@ -38,6 +38,10 @@ The six new tools are:
 
 See [parameters, units and return values](docs/tools.md). General inherited capabilities and known unsupported operations are described in the [upstream README](upstream/README.md) and [verification status](upstream/reference/VERIFICATION_STATUS.md).
 
+The v0.1.2 development candidate adds template selection to the existing
+`import_file` tool. See [foreign CAD import](docs/tools.md#foreign-cad-import-v012-candidate)
+for the candidate interface, Solid Edge 2021 workaround and verification scope.
+
 ## How it works
 
 ```text

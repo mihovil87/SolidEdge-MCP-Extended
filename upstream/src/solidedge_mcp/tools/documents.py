@@ -154,8 +154,22 @@ def activate_document(name_or_index: str | int) -> dict[str, Any]:
     return doc_manager.activate_document(name_or_index=name_or_index)
 
 
-def import_file(file_path: str) -> dict[str, Any]:
-    """Import an external CAD file (STEP, IGES, Parasolid, ...) as a new document."""
+def import_file(
+    file_path: str,
+    target_type: Literal["part", "assembly", "sheet_metal", "draft", "auto"] | None = None,
+    template: str | None = None,
+) -> dict[str, Any]:
+    """Import foreign CAD. For STEP, pass a verified installed template, or
+    specify a target type if its configured default meets the project standard.
+
+    Use an absolute template path when a particular units standard is required.
+    Auto needs a template and otherwise returns input_required before translation.
+    Confirm ambiguous engineering intent before importing. Omitting both options
+    uses legacy plain Open, which can fail on Solid Edge 2021. Never retry
+    automatically after a native error. Check verification before using the result.
+    """
+    if target_type is not None or template is not None:
+        return doc_manager.import_with_template(file_path, target_type, template)
     file_path, err = validate_path(file_path, must_exist=True)
     if err:
         return err

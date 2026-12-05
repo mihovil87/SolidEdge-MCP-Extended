@@ -18,6 +18,55 @@ The result includes `activation_attempted`. On failure, `status` is `error` and 
 
 Explicit `false` prevents startup fallback. The inherited backend still attempts to set `Application.DisplayAlerts=False` after obtaining the application proxy, so attach-only mode can change application settings. The legacy `true` default (including omission) permits one fallback attempt after typed `MK_E_UNAVAILABLE`. This outcome is consistent with both an absent instance and a running object inaccessible to the current Windows context. Access-denied and other unexpected errors return diagnostics without attempting activation. See [safe recovery](../SECURITY.md#connection-preflight-and-recovery).
 
+## Foreign CAD import (v0.1.2 candidate)
+
+`import_file(file_path, target_type=None, template=None)` retains plain
+`Documents.Open` when both options are omitted or null. This legacy route can
+fail on Solid Edge 2021. Agents should establish native document type and the
+template standard before translating STEP and other formats that need a template.
+Use explicit requirements first, approved project conventions second, and reliable
+context third. Ask a focused question if consequential intent remains ambiguous.
+STEP source units and model or body count do not determine the native template.
+
+- `template` is a verified installed template's absolute path. Its native
+  extension must match any explicit non-auto type. For example,
+  `import_file(file_path="C:/fixtures/block.step", target_type="part", template=verified_template)`,
+  where `verified_template` is the actual installed Part template path.
+- `target_type` accepts `part`, `assembly`, `sheet_metal`, `draft`, or `auto`.
+  A concrete type alone reads the Solid Edge application default when the project's
+  required standard permits that default. `auto` uses an explicit template's
+  native extension or asks for input. The enum and suffix mapping is Part
+  (1, `.par`), Draft (2, `.dft`), Assembly (3, `.asm`) and Sheet Metal (4, `.psm`).
+- If units or a specific standard matter and the installed default's standard
+  remains uncertain, supply the operator-verified template path. There is no
+  `template_system` input. The server checks path readability and native suffix,
+  with the actual document type checked after translation. File preflight cannot
+  prove template contents, unit settings, or translatability.
+- For v0.1.1, the existing explicit-template workaround is
+  `open_document(method="with_template", file_path=..., template=...)`.
+  Select this route before translating.
+
+The template-aware response reports `status: input_required` and
+`import_attempted: false` for unresolved selection, with a reason, message,
+supported targets and template extensions. A successful response retains
+`status: imported`, `path`, `name` and `type`, and includes the resolved
+`template`, `template_source` (`explicit` or `application_default`),
+`target_type` and `verification`. For STEP Parts, `verification` checks
+design solids and contains their count, aggregate bounds in metres and summed
+volume in cubic metres. The caller still compares those measurements against
+expected geometry. Other type and format combinations report
+`verification.status: not_performed` after identity and type readback.
+
+Failures include `stage` (`preflight`, `template_resolution`, `translation`,
+`document_information` or `verification`), `reason`, a sanitized `error`,
+and flags for attempted translation, possible document existence and
+translation success. COM failures preserve the unsigned outer `hresult` in
+hex and a distinct `effective_hresult` when available. `status: partial`
+means translation was attempted and state needs inspection, including if
+translation returned a document but readback failed. Suspend writes and seek
+operator authorization to resume. The import operation never automatically
+retries, saves, closes or deletes documents.
+
 ## Custom tool reference
 
 | Tool | Parameters | Behavior |

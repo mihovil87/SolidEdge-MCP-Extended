@@ -521,6 +521,13 @@ class DocumentManager:
         except Exception as e:
             return error_result(e)
 
+    def import_with_template(
+        self, file_path: str, target_type: str | None, template: str | None
+    ) -> dict[str, Any]:
+        from .template_import import import_with_template
+
+        return import_with_template(self, file_path, target_type, template)
+
     def get_document_count(self) -> dict[str, Any]:
         """
         Get the count of open documents.
@@ -682,6 +689,10 @@ class DocumentManager:
         except Exception as e:
             return error_result(e)
 
+    @staticmethod
+    def _open_with_template(documents: Any, file_path: str, template: str) -> Any:
+        return documents.OpenWithTemplate(file_path, template)
+
     def open_with_template(self, file_path: str, template: str) -> dict[str, Any]:
         """
         Open a file and map it to a specific template.
@@ -701,7 +712,7 @@ class DocumentManager:
                 return {"error": f"File not found: {file_path}"}
 
             app = self.connection.get_application()
-            doc = app.Documents.OpenWithTemplate(file_path, template)
+            doc = self._open_with_template(app.Documents, file_path, template)
             self.active_document = doc
 
             return {

@@ -6,4 +6,13 @@ The vendored upstream snapshot is from commit `49384d030c087c643ca3332eb2134bffe
 
 v0.1.1 locally patches `backends/connection.py` and `backends/errors.py` to enforce the connection policy at the existing backend entry point and preserve the outer COM HRESULT. This keeps the same singleton, COM worker and tool registration, avoiding a second connection implementation or a replacement tool. The connection tool's help text in `tools/connection.py`, the initialize and workflow guidance in `prompts/__init__.py` and the upstream README troubleshooting entry describe the revised connection policy. The upstream unit tests and dependency lock are unchanged. Extension regression tests live under `custom/`. Review these vendor changes against the pinned snapshot before release.
 
+The v0.1.2 candidate adds optional inputs and help at the existing
+`tools/documents.py` registration and adds `backends/template_import.py` for
+preflight, resolution, staged diagnostics and verification. Small extractions
+in `backends/documents.py` and `backends/connection.py` share the existing
+`OpenWithTemplate` and `GetDefaultTemplatePath` calls while preserving the
+legacy wrappers. Import guidance is added in `prompts/__init__.py`. These
+changes reuse the installed server's COM worker, document management and
+geometry access patterns. Regression tests live under `custom/`.
+
 Solid Edge is a Siemens product. This project is independent. A local licensed installation provides Solid Edge and its COM type libraries.

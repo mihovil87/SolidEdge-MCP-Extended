@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.2 development candidate
+
+- Add explicit or application-default template selection to `import_file` while keeping the legacy plain-open path for bare calls.
+- Resolve ambiguous template choices before translation. Report sanitized stage diagnostics and measure STEP Part design-solid bounds and volume after translation.
+- Validate the candidate offline on CPython 3.13.18. Live validation is pending.
+
 ## v0.1.1
 
 - Recommend manually starting Solid Edge and explicitly passing `start_if_needed=false` in agent workflows.

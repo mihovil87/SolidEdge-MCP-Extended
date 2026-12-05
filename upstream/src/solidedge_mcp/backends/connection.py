@@ -626,6 +626,10 @@ class SolidEdgeConnection:
             "output": output_path,
         }
 
+    @staticmethod
+    def _read_default_template_path(app: Any, doc_type: int) -> str:
+        return app.GetDefaultTemplatePath(doc_type)
+
     def get_default_template_path(self, doc_type: int) -> dict[str, Any]:
         """
         Get the default template file path for a document type.
@@ -638,7 +642,7 @@ class SolidEdgeConnection:
         """
         try:
             app = self._get_app()
-            path = app.GetDefaultTemplatePath(doc_type)
+            path = self._read_default_template_path(app, doc_type)
             return {"status": "success", "doc_type": doc_type, "template_path": path}
         except Exception as e:
             return error_result(e)

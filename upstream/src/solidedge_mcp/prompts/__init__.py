@@ -26,6 +26,11 @@ version and caption before creating or opening a document. On an unexpected
 native error or blocked call, stop writes and wait for operator inspection
 and authorization before resuming.
 
+For STEP, select the native type and template standard from explicit requirements,
+approved project conventions, or reliable context. Use import_file with an
+installed template or a target type whose configured default is acceptable.
+On input_required, resolve the returned question before translating.
+
 Solid features need a closed sketch: create_sketch ->
 draw_* -> close_sketch -> create_extrude / create_revolve / ... The closed
 profile is consumed by the next feature call.
@@ -44,6 +49,16 @@ All lengths in meters, angles in degrees. Plane indices 1-based
 
 Start Solid Edge manually before running any workflow. Check the version,
 caption and target document after the attach-only preflight.
+
+## Foreign CAD import
+1. Establish native type and template standard. Ask if either is consequential
+   and ambiguous. STEP source units and body count do not select a native template.
+2. Supply the verified absolute template path. Use target_type alone when the
+   installed application default is confirmed suitable. On older servers, use
+   open_document(method="with_template", file_path=..., template=...).
+3. Review the returned document identity, type and verification. For STEP Part
+   geometry, compare measured bounds and volume with expected values. Suspend
+   writes after a native error or partial result and await operator inspection.
 
 ## Extruded part (100 mm square, 50 mm tall)
 1. manage_connection(action="connect", start_if_needed=false)
