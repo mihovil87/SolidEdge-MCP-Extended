@@ -1,6 +1,16 @@
 # Validation scope
 
-Live validation used the registered 125-tool MCP server on Solid Edge 2021, build `221.00.00.114`. These results summarize the measured response records. Rectangle body measurements are expressed relative to their original fixture to avoid publishing project-specific geometry. The generic 100 × 80 × 6 mm coupon in the public harness has not been rerun in Solid Edge. The recorded live results below are from the original fixture.
+## v0.1.1 connection patch
+
+Offline validation on Windows with 64-bit CPython 3.13.18 passed 36 custom tests (24 new) and 2,894 inherited tests. The inherited run skipped 75 cases and deselected 80 integration cases. Offline stdio checks compared the candidate with the approved baseline and verified 125 tool registrations with matching schemas and defaults, 40 resources, 15 resource templates and four prompts.
+
+The operator confirmed successful live attach-only connection validation for the v0.1.1 candidate on Solid Edge 2021 Community Edition.
+
+Startup fallback is covered by mocks and remains unverified live. The live negative attach-only test and new geometry and persistence tests were outside this run.
+
+## v0.1.0 live baseline
+
+Live validation used the registered 125-tool MCP server on Solid Edge 2021, build `221.00.00.114`. These results summarize the measured response records. Rectangle body measurements are expressed relative to their original fixture to avoid publishing project-specific geometry. The recorded live results below are from the original fixture. The generic 100 × 80 × 6 mm coupon in the public harness has yet to be run live.
 
 | Live case | Measured result |
 | --- | --- |

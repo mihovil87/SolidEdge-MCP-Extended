@@ -20,8 +20,13 @@ Conventions (apply to every tool):
 - Face, edge, feature, and component indices are 0-based.
 - Results are dicts. A failure is {"error": "...", ...}; check for the key.
 
-Start every session with manage_connection(action="connect"), then create or
-open a document. Solid features need a closed sketch: create_sketch ->
+Start Solid Edge manually on the interactive Windows desktop. Begin with
+manage_connection(action="connect", start_if_needed=false) and check the
+version and caption before creating or opening a document. On an unexpected
+native error or blocked call, stop writes and wait for operator inspection
+and authorization before resuming.
+
+Solid features need a closed sketch: create_sketch ->
 draw_* -> close_sketch -> create_extrude / create_revolve / ... The closed
 profile is consumed by the next feature call.
 
@@ -37,8 +42,11 @@ WORKFLOWS_GUIDE = """\
 All lengths in meters, angles in degrees. Plane indices 1-based
 (1=Top/XY, 2=Right/YZ, 3=Front/XZ); everything else 0-based.
 
+Start Solid Edge manually before running any workflow. Check the version,
+caption and target document after the attach-only preflight.
+
 ## Extruded part (100 mm square, 50 mm tall)
-1. manage_connection(action="connect")
+1. manage_connection(action="connect", start_if_needed=false)
 2. manage_document(action="create", doc_type="part")
 3. create_sketch(plane="Top")
 4. draw_rectangle(x1=0, y1=0, x2=0.1, y2=0.1)
@@ -107,8 +115,13 @@ CONVENTIONS_GUIDE = """\
 ## Errors
 - Every result is a dict. {"error": "..."} means failure. COM failures include
   "hresult" (hex) and, when Solid Edge went away, "disconnected": true.
-  Reconnect with manage_connection(action="connect").
-- Set SOLIDEDGE_MCP_DEBUG=1 in the server environment to include tracebacks.
+  If a native call fails unexpectedly or blocks, stop writes. Inspect the
+  last saved state and obtain human authorization before resuming. Use
+  manage_connection(action="connect", start_if_needed=false) and re-identify
+  the target document before writing. Do not automatically retry, restart or
+  terminate a user-owned Solid Edge process.
+- SOLIDEDGE_MCP_DEBUG=1 can enable tracebacks for other tools. Connection
+  diagnostics exclude raw exception text and tracebacks.
 
 ## Known COM limits (Solid Edge 2025/2026)
 - AssemblyFeaturesPatterns.Add and AssemblyFeaturesMirrors.Add return

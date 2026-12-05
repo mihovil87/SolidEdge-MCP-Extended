@@ -69,7 +69,7 @@ Restart the client, then ask it to connect to Solid Edge.
 ### Troubleshooting
 
 - **Server does not start**: run `uv --directory C:/path/to/SolidEdge-MCP run solidedge-mcp` in a terminal and read stderr.
-- **"Not connected"**: call `manage_connection(action="connect")` first. If Solid Edge was restarted, call it again; the server drops the dead connection and reattaches.
+- **"Not connected"**: start Solid Edge manually and call `manage_connection(action="connect", start_if_needed=false)`. After an unexpected native failure or blocked call, inspect the saved state and obtain human authorization before reattaching and re-identifying the target.
 - **COM error 0x80070005 (E_ACCESSDENIED)** on assembly pattern/mirror: those APIs are blocked for automation in Solid Edge 2025/2026. Pattern at part level instead.
 - **Feature "created" but nothing visible**: the server verifies geometry after every material-changing feature and reports an error when nothing changed. Check the sketch is closed and on the plane you expect.
 

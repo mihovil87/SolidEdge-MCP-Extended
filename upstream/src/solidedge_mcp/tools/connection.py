@@ -15,7 +15,8 @@ def manage_connection(
 ) -> dict[str, Any]:
     """Manage the Solid Edge application connection.
 
-    connect: attach to a running instance (start_if_needed launches one).
+    connect: start Solid Edge manually, then call with start_if_needed=false.
+    The legacy true default permits startup fallback only on MK_E_UNAVAILABLE.
     disconnect: drop the COM reference. quit: exit Solid Edge (unsaved work
     may be lost). activate: bring the window to the foreground.
     """

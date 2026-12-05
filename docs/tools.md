@@ -2,6 +2,24 @@
 
 The six tools below are added to the 119 inherited tools. Use the same registered server for rectangle creation, sketch inspection, and Tyler’s `create_extrude`, which consumes the queued profile. Length arguments use metres.
 
+## Connection preflight
+
+Start Solid Edge manually. Call `manage_connection(action="connect", start_if_needed=false)` and check the returned version and caption. Check the document list before selecting a working copy.
+
+The result includes `activation_attempted`. On failure, `status` is `error` and `error` is a sanitized summary. The `stage` identifies where the failure occurred.
+
+| Stage | Operation |
+| --- | --- |
+| `attach` | Get a running Solid Edge application proxy. |
+| `activation` | Request a proxy through the permitted startup fallback and set it visible. |
+| `information_read` | Read the attached application's version, visibility or caption. |
+
+`hresult` contains the original unsigned COM code in hex when available. `effective_hresult` carries a distinct inner code if COM returned a dispatch exception with a nested HRESULT. `attach_error` preserves the first failure if fallback was attempted. Raw exception strings, COM descriptions and tracebacks are omitted from connection diagnostics to protect local data.
+
+Explicit `false` prevents startup. The legacy `true` default (including omission) permits one fallback attempt after typed `MK_E_UNAVAILABLE`. This outcome is consistent with both an absent instance and a running object inaccessible to the current Windows context. Access-denied and other unexpected errors return diagnostics without attempting activation. See [safe recovery](../SECURITY.md#connection-preflight-and-recovery).
+
+## Custom tool reference
+
 | Tool | Parameters | Behavior |
 | --- | --- | --- |
 | `se_identify_active_document` | None | Reads the active document’s name, full path, document type, dirty and read-only flags, and a session-local target token. The same still-active COM document can return the same token. |
@@ -20,4 +38,4 @@ The six tools below are added to the 119 inherited tools. Use the same registere
 
 ### Safe example workflow
 
-Connect, create a disposable native Ordered part, then identify the active document. Use the returned token to create an XY rectangle. A generic example is `width=0.100`, `height=0.080`, `width_variable="CouponWidth"`, `height_variable="CouponDepth"`. Inspect the sketch and check `validation_code=0`, then use Tyler’s `create_extrude` on the same connection. Read body bounds and volume to verify the result and extrusion direction. After save and reopen, re-identify the document and select the extrusion profile with the appropriate protrusion index. [Document-targeting requirements](../SECURITY.md)
+Start Solid Edge manually and call `manage_connection(action="connect", start_if_needed=false)`. Create a disposable native Ordered part, then identify the active document. Use the returned token to create an XY rectangle. A generic example is `width=0.100`, `height=0.080`, `width_variable="CouponWidth"`, `height_variable="CouponDepth"`. Inspect the sketch and check `validation_code=0`, then use Tyler’s `create_extrude` on the same connection. Read body bounds and volume to verify the result and extrusion direction. After save and reopen, re-identify the document and select the extrusion profile with the appropriate protrusion index. [Document-targeting requirements](../SECURITY.md)

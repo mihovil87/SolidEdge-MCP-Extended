@@ -62,7 +62,7 @@ The server uses the local Solid Edge COM API; a running, licensed installation i
 
 | Environment | Evidence |
 | --- | --- |
-| Solid Edge 2021, build 221.00.00.114 | Six custom tools exercised in live Ordered workflows |
+| Solid Edge 2021 Community Edition, build 221.00.00.114 | Six custom tools exercised in live Ordered workflows on the v0.1.0 baseline. See the validation notes for the connection patch. |
 | Solid Edge 2025 / 2026 | Upstream project reports development against these versions; its documented live sweep used 2026. Extensions not independently live-tested on either version |
 | Other Solid Edge releases | Not established for the extensions; compatibility reports welcome |
 | Windows, 64-bit CPython 3.13.18 | Release environment used for validation |
@@ -75,7 +75,8 @@ The reported offline baseline was 12 passing custom tests and 2,894 passing upst
 ## Requirements
 
 - Windows with 64-bit CPython **3.13**. The release dependency set targets this interpreter; validation used Python **3.13.18**.
-- A locally installed, licensed copy of Solid Edge for live CAD operations. Run the server and Solid Edge under the same interactive Windows user.
+- A locally installed, licensed copy of Solid Edge for live CAD operations. Community Edition is a licensed validation target and its non-commercial terms apply. A separate commercial-license probe is unnecessary for connection preflight. Compatibility evidence is specific to the tested build and operations.
+- Run the MCP server and Solid Edge in the same interactive Windows user session at compatible integrity levels. Use the validated 64-bit interpreter and pinned dependencies. A regular shell or sandbox can have a different identity, session, integrity level or interpreter even on the same machine.
 - An MCP client offering local stdio server registration.
 - Git for a checkout, or the source archive from the [release page](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.0).
 
@@ -118,7 +119,9 @@ The stdio entry point is `custom/parametric_server.py`. Restart or reconnect the
 
 ### 4. Connect and inspect
 
-Start Solid Edge on your interactive Windows desktop. Call `manage_connection` with `action="connect"` and `start_if_needed=false`. Review the returned caption and version. Begin with a disposable Ordered part, not an unsaved production model.
+Start Solid Edge manually on your interactive Windows desktop. Call `manage_connection(action="connect", start_if_needed=false)`. Review the returned caption and version, then check the document list and identify the intended target. Begin with a disposable Ordered part.
+
+The v0.1.1 API retains `start_if_needed=true` as its default for existing callers. With `true`, including when the argument is omitted, the server may attempt startup once after a typed COM attach error with outer HRESULT `0x800401E3` (`MK_E_UNAVAILABLE`). The HRESULT is consistent both with an absent instance and with a running object that is inaccessible from the server's Windows context. Use explicit `false` for routine work and troubleshooting. See [connection diagnostics](docs/tools.md#connection-preflight).
 
 ### 5. Try a parametric part
 
@@ -134,7 +137,7 @@ Lengths passed to MCP tools are in **metres** unless the tool explicitly states 
 
 ## Development roadmap
 
-The next planned release focuses on geometric selection, more general parametric sketches and multi-profile cutouts. Native Hole features, assembly modelling, interference checks, drawings and BOM improvements are subsequent research and development goals.
+The v0.1.1 patch focuses on connection safety and compatibility. The v0.2.0 feature scope includes geometric selection, more general parametric sketches and multi-profile cutouts. Native Hole features, assembly modelling, interference checks, drawings and BOM improvements are subsequent research and development goals.
 
 [See the public roadmap](docs/roadmap.md). Planned capabilities are not current features.
 

@@ -10,12 +10,49 @@ from typing import Any
 
 import win32com.client
 
-from solidedge_mcp.backends.errors import error_result, is_disconnected_error
+from solidedge_mcp.backends.errors import (
+    HRESULT_NAMES,
+    com_hresult,
+    error_result,
+    is_disconnected_error,
+    raw_com_hresult,
+)
 
 from .comutil import com_get
 from .logging import get_logger
 
 _logger = get_logger(__name__)
+
+_MK_E_UNAVAILABLE = 0x800401E3
+
+
+def _connection_error(exc: Exception, stage: str) -> dict[str, Any]:
+    """Report codes and stage without emitting arbitrary exception text or paths."""
+    detail: dict[str, Any] = {"stage": stage}
+    code = raw_com_hresult(exc)
+    if code is None:
+        # Built-in exception names are fixed. Custom names and messages are free text.
+        category = type(exc)
+        known_types = (AttributeError, RuntimeError, TypeError, ValueError)
+        name = category.__name__ if category in known_types else "Exception"
+        detail["error"] = f"Solid Edge {stage} failed ({name}, no COM HRESULT)"
+        return detail
+
+    hresult = f"0x{code:08X}"
+    name = HRESULT_NAMES.get(code)
+    description = f"COM error {hresult}" + (f" ({name})" if name else "")
+    detail.update(error=f"Solid Edge {stage} failed ({description})", hresult=hresult)
+    effective = com_hresult(exc)
+    if effective is not None and effective != code:
+        detail["effective_hresult"] = f"0x{effective:08X}"
+    if is_disconnected_error(exc):
+        detail["disconnected"] = True
+    if stage == "attach" and code == _MK_E_UNAVAILABLE:
+        detail["possible_causes"] = [
+            "Solid Edge is not running",
+            "The running COM object is not accessible from this Windows context",
+        ]
+    return detail
 
 _DEAD_MARKERS = (
     "RPC server is unavailable",
@@ -63,11 +100,14 @@ class SolidEdgeConnection:
         Connect to Solid Edge application instance.
 
         Args:
-            start_if_needed: If True, start Solid Edge if not running
+            start_if_needed: Allow startup fallback only on MK_E_UNAVAILABLE.
 
         Returns:
             Dict with connection status and info
         """
+        stage = "information_read"
+        activation_attempted = False
+        attach_error = None
         try:
             # Drop a cached proxy whose server has gone away (SE closed/crashed)
             if self.application is not None and not self._is_alive():
@@ -77,23 +117,23 @@ class SolidEdgeConnection:
                 self._notify_disconnect()
 
             if self.application is None:
+                stage = "attach"
                 try:
                     # Try to connect to existing instance
                     self.application = win32com.client.GetActiveObject("SolidEdge.Application")
                     _logger.info("Connected to existing Solid Edge instance")
-                except Exception:
-                    if start_if_needed:
-                        # Late binding everywhere so object semantics never differ
-                        # between "attached to running" and "started by us".
-                        self.application = win32com.client.Dispatch("SolidEdge.Application")
-                        self.application.Visible = True
-                        _logger.info("Started new Solid Edge instance")
-                    else:
-                        raise Exception(
-                            "No Solid Edge instance found and start_if_needed=False"
-                        ) from None
+                except Exception as exc:
+                    if not start_if_needed or raw_com_hresult(exc) != _MK_E_UNAVAILABLE:
+                        raise
+                    attach_error = _connection_error(exc, stage)
+                    stage = "activation"
+                    activation_attempted = True
+                    app = win32com.client.Dispatch("SolidEdge.Application")
+                    app.Visible = True
+                    self.application = app
+                    _logger.info("Obtained Solid Edge via startup fallback")
 
-            self._is_connected = True
+            stage = "information_read"
 
             # Solid Edge raises modal dialogs for things an automation client
             # cannot answer: a failed STEP translation, an overwrite prompt, a
@@ -105,22 +145,31 @@ class SolidEdgeConnection:
             # translation error" sat there until dismissed by hand.
             try:
                 self.application.DisplayAlerts = False
-            except Exception as exc:  # not fatal; older builds may not expose it
-                _logger.debug(f"Could not disable DisplayAlerts: {exc}")
+            except Exception:  # not fatal; older builds may not expose it
+                _logger.debug("Could not disable DisplayAlerts")
 
             # Get version info
             version = self.application.Version
 
-            return {
+            result = {
                 "status": "connected",
                 "version": version,
                 "visible": self.application.Visible,
                 "caption": self.application.Caption,
+                "activation_attempted": activation_attempted,
             }
+            self._is_connected = True
         except Exception as e:
             self._is_connected = False
-            _logger.error(f"Connection failed: {e}")
-            return {"status": "error", **error_result(e)}
+            result = {
+                "status": "error",
+                **_connection_error(e, stage),
+                "activation_attempted": activation_attempted,
+            }
+            _logger.error("%s", result["error"])
+        if attach_error is not None:
+            result["attach_error"] = attach_error
+        return result
 
     def disconnect(self) -> dict[str, Any]:
         """Disconnect from Solid Edge (does not close the application)"""
@@ -181,7 +230,8 @@ class SolidEdgeConnection:
         """Ensure connection exists, raise exception if not"""
         if not self.is_connected():
             raise Exception(
-                "Not connected to Solid Edge. Call manage_connection(action='connect') first."
+                "Not connected to Solid Edge. Start it manually and call "
+                "manage_connection(action='connect', start_if_needed=False)."
             )
 
     def get_application(self) -> Any:

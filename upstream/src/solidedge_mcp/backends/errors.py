@@ -47,6 +47,7 @@ HRESULT_NAMES: dict[int, str] = {
     0x8001010A: "RPC_E_SERVERCALL_RETRYLATER",
     0x8001010E: "RPC_E_WRONG_THREAD",
     0x800401F0: "CO_E_NOTINITIALIZED",
+    0x80080005: "CO_E_SERVER_EXEC_FAILURE",
 }
 
 # HRESULTs that mean the COM server (Solid Edge) is gone or unreachable.
@@ -64,8 +65,8 @@ def _unsigned(hresult: int) -> int:
     return hresult & 0xFFFFFFFF
 
 
-def com_hresult(exc: BaseException) -> int | None:
-    """Return the unsigned HRESULT of a com_error, else None."""
+def raw_com_hresult(exc: BaseException) -> int | None:
+    """Return the outer HRESULT of a typed COM error, without unwrapping it."""
     if not isinstance(exc, _ComError):
         return None
     hresult = getattr(exc, "hresult", None)
@@ -75,13 +76,19 @@ def com_hresult(exc: BaseException) -> int | None:
             hresult = args[0]
         else:
             return None
+    return _unsigned(hresult)
+
+
+def com_hresult(exc: BaseException) -> int | None:
+    """Return the unsigned effective HRESULT of a com_error, else None."""
+    hresult = raw_com_hresult(exc)
     # DISP_E_EXCEPTION carries the real code inside excepinfo[5]
     excepinfo = getattr(exc, "excepinfo", None)
-    if _unsigned(hresult) == 0x80020009 and excepinfo and len(excepinfo) >= 6:
+    if hresult == 0x80020009 and isinstance(excepinfo, (tuple, list)) and len(excepinfo) >= 6:
         inner = excepinfo[5]
         if isinstance(inner, int) and inner != 0:
             return _unsigned(inner)
-    return _unsigned(hresult)
+    return hresult
 
 
 def is_disconnected_error(exc: BaseException) -> bool:
