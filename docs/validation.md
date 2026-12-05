@@ -1,46 +1,70 @@
 # Validation scope
 
-## v0.1.2 template-aware import candidate
+## v0.1.2 release candidate
 
-Offline validation on Windows used pinned CPython 3.13.18. The custom suite
-passed 71 tests, including 35 new mocked import cases. The inherited unit
-suite passed 2,894 tests, skipped 75 and deselected 80 integration cases.
-Stdio discovery matched v0.1.1 with 125 tools, 40 resources, 15 resource
-templates and four prompts. The import tool gained two nullable optional input
-properties and updated help. Initialize and workflow guidance now covers
-template selection and partial results.
+### Offline regression and interface
 
-Static inspection of the installed Solid Edge 2021 type libraries confirmed
-the four document type values and the members used for template handling and
-body measurement. The installed default paths, translation, geometry readback,
-format and type compatibility, and native persistence remain unverified live.
+On Windows with pinned CPython 3.13.18, the offline run passed 71 custom
+tests (35 new mocked import cases) and 2,894 inherited unit tests. It
+skipped 75 inherited cases. Integration and manual tests were outside
+the run.
 
-### Proposed live validation
+An offline MCP client compared the v0.1.1 and v0.1.2 registrations.
+Both expose 125 tools, 40 resources, 15 resource templates and four prompts.
+The only tool changes are updated `import_file` help and two optional,
+nullable inputs, `target_type` and `template`. Initialize instructions and
+the workflow guide add template selection and partial-result guidance.
 
-1. Obtain separate operator authorization. Use registered `solidedge-dev`
-   in the interactive desktop with Solid Edge 2021 started manually. Attach
-   with `start_if_needed=false`, record build and caption, and confirm the
-   document list is empty. Verify actual installed template paths and type
-   mapping via read-only queries before translation, including
-   `app_config(property="get_template", doc_type=1)` for the Part default.
-   Confirm the template's units standard independently with the operator.
-2. Prepare a generic redistributable STEP Part with an independently checked
-   digest and geometry. For example, a 10 by 20 by 30 mm block from the origin
-   should have one solid, bounds [0, 0, 0] to [0.010, 0.020, 0.030] m, and
-   volume 0.000006 cubic metres. Agree on a tolerance before the run, for example
-   0.000001 m for each bound and 0.1% for volume. Stop if a verified fixture
-   is unavailable.
-3. Translate one disposable fixture through `import_file` with its verified
-   explicit Part template. Record the selected template, import response,
-   active identity and type, before and after document lists, body count,
-   measured bounds and volume, and any translator log. Keep machine-specific
-   paths and raw logs local. Use the concrete target-only route on a fresh
-   disposable case only after the default is verified and the operator
-   separately authorizes that test.
-4. After a native error or partial result, stop writes and inspect the state
-   before seeking permission to resume. Assembly, Draft, Sheet Metal, other
-   formats or versions, and native save and reopen need separate validation.
-   Save and reopen require separate authorization.
+### Supervised live STEP Part import
+
+The implementation at `825bbc00609ea6264da9b97b46ef6d9ebba00c2d` was tested
+on Solid Edge 2021 Community Edition build `221.00.00.114`. The development
+checkout revision and configured interpreter were checked. Direct runtime
+revision attestation remains unverified.
+
+- `target_type="auto"` with no template returned `input_required` and
+  `import_attempted=false`. The document list remained empty.
+- An explicit installed ISO Metric Part template imported the fixture as
+  a native Part and reported `template_source="explicit"`.
+- Supplying only `target_type="part"` resolved the configured ISO Metric
+  Part template and imported a fresh fixture copy as a native Part with
+  `template_source="application_default"`.
+
+Both translations completed and returned a verified design solid. Independent
+queries measured the geometry below. Extent tolerance was ±0.001 mm per axis
+and volume tolerance was ±0.01 mm³.
+
+| Measurement | Explicit template | Application default |
+| --- | --- | --- |
+| Design solids | 1 | 1 |
+| Planar faces | 6 | 6 |
+| Distinct edges | 12 | 12 |
+| Vertex-derived bounds (mm) | (0, 0, 0) to (30, 20, 10) | (0, 0, 0) to (30, 20, 10) |
+| Independently measured volume (mm³) | 5999.999999999999 | 6000.0 |
+
+The eight vertices matched the fixture in both imports. Solid Edge's reported
+bounding box extended 0.0025 mm beyond the vertex-derived bounds on each side,
+giving extents of 30.005 × 20.005 × 10.005 mm in both runs. These extents exceed
+the ±0.001 mm tolerance. The vertex-derived extents and measured volumes meet
+their tolerances.
+
+### Fixture provenance and scope
+
+STEP-001 is an original rectangular solid generated from an empty document
+with SolidCraft CLI 0.54.1. The STEP AP242 schema is
+`AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF { 1 0 10303 442 1 1 4 }`.
+The 9,768-byte source and both disposable import copies matched SHA-256
+`7c38343a3403fe8894bd603572bc9e384ea907e18ec68d3172d39823be5f4750`.
+
+The analytical geometry is a 30 × 20 × 10 mm block from the origin with one
+closed solid, six planar faces, twelve edges, eight vertices and a volume of
+6000 mm³. A fresh SolidCraft readback and an independent Python check of the
+STEP shell, vertices and signed volume agreed with these values.
+
+AP214 through the new interface, Assembly, Draft, Sheet Metal, other
+formats or Solid Edge versions, and native save and reopen remain unverified
+live. The live validation used the template-aware routes. Translator logs
+and machine-specific paths remain local.
 
 ## v0.1.1 connection patch
 

@@ -1,10 +1,10 @@
 # Changelog
 
-## v0.1.2 development candidate
+## v0.1.2 release candidate
 
 - Add explicit or application-default template selection to `import_file` while keeping the legacy plain-open path for bare calls.
 - Resolve ambiguous template choices before translation. Report sanitized stage diagnostics and measure STEP Part design-solid bounds and volume after translation.
-- Validate the candidate offline on CPython 3.13.18. Live validation is pending.
+- Verify explicit and application-default template selection on Solid Edge 2021 with a generic AP242 Part. Confirm unresolved `auto` returns before translation. Record the offline regression results and the difference between vertex-derived bounds and Solid Edge's reported bounding box. [Validation results](docs/validation.md#v012-release-candidate)
 
 ## v0.1.1
 

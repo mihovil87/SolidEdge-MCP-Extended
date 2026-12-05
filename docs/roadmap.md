@@ -5,7 +5,8 @@ This roadmap describes the intended direction of SolidEdge-MCP-Extended. All fut
 | Target | Scope | Status |
 | --- | --- | --- |
 | v0.1.0 | Six additive tools for selected-edge features, parametric rectangles, sketch inspection and document targeting | Released development preview |
-| v0.1.1 | Attach-only workflow guidance, structured connection diagnostics and narrowed startup fallback with the legacy default | Final release candidate |
+| v0.1.1 | Attach-only workflow guidance, structured connection diagnostics and narrowed startup fallback with the legacy default | Released development preview |
+| v0.1.2 | Template-aware foreign CAD import with live AP242 Part validation on Solid Edge 2021 | Local release candidate |
 | v0.2.0 | Geometric selection, advanced native parametric sketches, shared driving variables, multi-profile cutouts | Planned |
 | v0.3.0 | Native Hole features, including investigation of simple holes, counterbores, countersinks and thread specifications | Planned research |
 | v0.4.0 | Assembly relationships, component verification and interference detection | Planned |

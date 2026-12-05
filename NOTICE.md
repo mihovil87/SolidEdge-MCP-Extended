@@ -13,6 +13,8 @@ in `backends/documents.py` and `backends/connection.py` share the existing
 `OpenWithTemplate` and `GetDefaultTemplatePath` calls while preserving the
 legacy wrappers. Import guidance is added in `prompts/__init__.py`. These
 changes reuse the installed server's COM worker, document management and
-geometry access patterns. Regression tests live under `custom/`.
+geometry access patterns. Regression tests live under `custom/`. The
+source pin, licenses and dependency lock remain as documented above.
+[STEP-001 provenance and validation](docs/validation.md#fixture-provenance-and-scope)
 
 Solid Edge is a Siemens product. This project is independent. A local licensed installation provides Solid Edge and its COM type libraries.

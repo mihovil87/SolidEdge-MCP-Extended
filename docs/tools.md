@@ -18,7 +18,7 @@ The result includes `activation_attempted`. On failure, `status` is `error` and 
 
 Explicit `false` prevents startup fallback. The inherited backend still attempts to set `Application.DisplayAlerts=False` after obtaining the application proxy, so attach-only mode can change application settings. The legacy `true` default (including omission) permits one fallback attempt after typed `MK_E_UNAVAILABLE`. This outcome is consistent with both an absent instance and a running object inaccessible to the current Windows context. Access-denied and other unexpected errors return diagnostics without attempting activation. See [safe recovery](../SECURITY.md#connection-preflight-and-recovery).
 
-## Foreign CAD import (v0.1.2 candidate)
+## Foreign CAD import (v0.1.2)
 
 `import_file(file_path, target_type=None, template=None)` retains plain
 `Documents.Open` when both options are omitted or null. This legacy route can
@@ -54,7 +54,12 @@ supported targets and template extensions. A successful response retains
 `target_type` and `verification`. For STEP Parts, `verification` checks
 design solids and contains their count, aggregate bounds in metres and summed
 volume in cubic metres. The caller still compares those measurements against
-expected geometry. Other type and format combinations report
+expected geometry. For STEP-001, the Solid Edge bounding box extended
+0.0025 mm beyond the vertex-derived bounds on each side. Use vertex-derived
+measurements when checking tight tolerances on this fixture.
+[Live validation results](validation.md#v012-release-candidate)
+
+Other type and format combinations report
 `verification.status: not_performed` after identity and type readback.
 
 Failures include `stage` (`preflight`, `template_resolution`, `translation`,

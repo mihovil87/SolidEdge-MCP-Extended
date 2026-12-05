@@ -38,9 +38,10 @@ The six new tools are:
 
 See [parameters, units and return values](docs/tools.md). General inherited capabilities and known unsupported operations are described in the [upstream README](upstream/README.md) and [verification status](upstream/reference/VERIFICATION_STATUS.md).
 
-The v0.1.2 development candidate adds template selection to the existing
-`import_file` tool. See [foreign CAD import](docs/tools.md#foreign-cad-import-v012-candidate)
-for the candidate interface, Solid Edge 2021 workaround and verification scope.
+The local v0.1.2 release candidate adds template selection to `import_file`.
+On Solid Edge 2021, explicit and application-default templates both imported
+the same AP242 Part with matching vertex coordinates and volume within tolerance.
+The tool reference covers the v0.1.1 workaround. [Foreign CAD import](docs/tools.md#foreign-cad-import-v012) ? [Validation results](docs/validation.md#v012-release-candidate)
 
 ## How it works
 
