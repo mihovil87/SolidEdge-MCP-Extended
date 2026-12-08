@@ -53,11 +53,12 @@ def asm_mgr_with_sketch():
 
 
 class TestGetAssemblyRelations:
-    def test_success(self, asm_mgr):
+    @pytest.mark.parametrize("ground_type", [0, 1959028688])
+    def test_success(self, asm_mgr, ground_type):
         am, doc = asm_mgr
 
         rel1 = MagicMock()
-        rel1.Type = 0
+        rel1.Type = ground_type
         rel1.Status = 1
         rel1.Suppressed = False
         rel1.Name = "Ground_1"
@@ -139,12 +140,13 @@ class TestDeleteRelation:
 
 
 class TestGetRelationInfo:
-    def test_success(self, asm_mgr):
+    @pytest.mark.parametrize("native_type, label", [(0, "Ground"), (1959028688, "Ground"), (2, "Planar")])
+    def test_success(self, asm_mgr, native_type, label):
         am, doc = asm_mgr
         rel = MagicMock()
-        rel.Type = 2
+        rel.Type = native_type
         rel.Status = 0
-        rel.Name = "Planar1"
+        rel.Name = "TestRelation"
         rel.Suppressed = False
         relations = MagicMock()
         relations.Count = 3
@@ -153,7 +155,9 @@ class TestGetRelationInfo:
 
         result = am.get_relation_info(0)
         assert result["relation_index"] == 0
-        assert result["name"] == "Planar1"
+        assert result["name"] == "TestRelation"
+        assert result["type"] == native_type
+        assert result["type_name"] == label
 
     def test_not_assembly(self, asm_mgr):
         am, doc = asm_mgr

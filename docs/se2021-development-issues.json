@@ -1,0 +1,155 @@
+{
+  "source": "Solid Edge 2021 compatibility findings",
+  "issues": [
+    {
+      "id": "SE2021-001",
+      "status": "open",
+      "title": "Empty-session document identity returns generic E_FAIL",
+      "observed": "se_identify_active_document returned COM 0x80004005 with zero documents open and supplied no token.",
+      "expected": "A specific no-active-document result."
+    },
+    {
+      "id": "SE2021-002",
+      "status": "open",
+      "title": "Draft default getter returns a Part template path",
+      "observed": "app_config get_template with doc_type=2 received an ISO Metric Part .par path and returned default_template_type_mismatch.",
+      "expected": "A Draft default path or a precise unavailable result."
+    },
+    {
+      "id": "SE2021-003",
+      "status": "open",
+      "title": "Running server handshake version is unavailable",
+      "observed": "The configured launcher reports 0.1.4a3 offline and its 129 tool names match the live client manifest. The available client tools do not expose the running server's MCP initialization version.",
+      "expected": "A read-only way to verify the running server version."
+    },
+    {
+      "id": "SE2021-004",
+      "status": "open",
+      "title": "Blank Part feature diagnostics report a NoneType inventory",
+      "observed": "diagnose_feature_tool(feature_index=0) reported Python NoneType attributes on a Part with zero models.",
+      "expected": "Return a specific no-model or out-of-range result."
+    },
+    {
+      "id": "SE2021-005",
+      "status": "open",
+      "title": "Reference-plane query omits native geometry and orientation",
+      "observed": "The live resource exposes name, index and visibility. SE2021 type info declares GetRootPoint, GetNormal and GetReferenceDirection. The spatial context axes are static.",
+      "expected": "Expose read-only reference-plane geometry and any derived transform with explicit provenance."
+    },
+    {
+      "id": "SE2021-006",
+      "status": "open",
+      "title": "Reference-plane index labels conflict across source paths",
+      "observed": "The shared convention is 1 Top/XY, 2 Right/YZ, 3 Front/XZ. The mirror docstring swaps Right and Front. Reference-plane fallback names use 1 Top/XZ, 2 Front/XY, 3 Right/YZ.",
+      "expected": "Verify live geometry before reconciling operation-specific documentation and fallback names."
+    },
+    {
+      "id": "SE2021-007",
+      "status": "open",
+      "title": "Spatial context labels Models.Count as body count",
+      "observed": "Source inspection shows query_body spatial_context uses Models.Count while the body inventory uses body enumeration. Both report zero on the blank Part.",
+      "expected": "Verify the count against body enumeration on an appropriate populated fixture before treating it as a physical body count."
+    },
+    {
+      "id": "SE2021-008",
+      "status": "open",
+      "title": "Sketch closure reports closed and queues a profile after Profile.End returns -103",
+      "observed": "On build 221.00.00.114, the legacy draw rectangle workflow produced four coordinate-connected nonconstruction lines. Single igProfileClosed attempt returned -103 with status closed and accumulated_profiles=1. Endpoints and relation inventory were unchanged. Native region validity and extrusion readiness remain unverified.",
+      "expected": "Distinguish a finished call from verified region closure. Preserve the numeric native result and provide read-only region evidence or mark downstream eligibility as unverified."
+    },
+    {
+      "id": "SE2021-009",
+      "status": "open",
+      "title": "Variable count fields use different enumeration scopes",
+      "observed": "The fixture reported Variables.Count=4 through model/feature-count and two named entries through model/variables, both before and after the sketch.",
+      "expected": "Label the scopes so callers can distinguish the native collection size from the named-query result count."
+    },
+    {
+      "id": "SE2021-010",
+      "status": "open",
+      "title": "Sketch constraint readbacks do not expose numerical solver diagnostics",
+      "observed": "Part4 native keypoint creation and targeted relation readback verified all four line/end and line/start pairs. Targeted readback reports null numerical DOF. Generic sketch/constraints exposes a zero-based list index and raw type code, with no participants or solver status. Creation uses one-based line indices and 0=start, 1=end keypoints.",
+      "expected": "Keep relation-list, element, and keypoint index conventions explicit. Expose available solver or relation status with provenance and report unavailable diagnostics explicitly."
+    },
+    {
+      "id": "SE2021-011",
+      "status": "open",
+      "title": "Existing profile cannot be explicitly rebound for editing",
+      "observed": "Part4 remained editable in its retained manager context after End, with one profile set. Registered tools inspect indexed profiles or operate on a retained profile but have no explicit rebind-for-edit operation.",
+      "expected": "Provide guarded existing-profile selection with current document and native profile membership verification."
+    },
+    {
+      "id": "SE2021-012",
+      "status": "open",
+      "title": "Native length dimension creation is unavailable for an existing Part sketch",
+      "observed": "The registered Part rectangle tool creates a new profile. The generic dimension tools address Draft. Profile.Dimensions and AddLength are declared for a native implementation.",
+      "expected": "Add a token-guarded existing-profile length operation and qualify the native call on a disposable Ordered Part."
+    },
+    {
+      "id": "SE2021-013",
+      "status": "open",
+      "title": "Native dimension object retrieval and driving-state verification need qualification",
+      "observed": "Dimension.Value is default dispatch member 0, and upstream Draft code handles numeric constructor returns. Constraint, DimensionType and StatusOfDimension are declared.",
+      "expected": "Recover a unique native object through typed dispatch and collection-delta verification. Read back driving state, value, units, status and geometry."
+    },
+    {
+      "id": "SE2021-014",
+      "status": "open",
+      "title": "Dimension variable naming and formula handling need Part qualification",
+      "observed": "Read-only wildcard query worked. No dimension-backed Width or Height existed to test PutName, value assignment or formula assignment.",
+      "expected": "Reacquire the actual dimension, verify PutName/GetDisplayName, reuse variable tools and verify value, dimensional units, formula and resulting geometry."
+    },
+    {
+      "id": "SE2021-015",
+      "status": "open",
+      "title": "Orientation-constrained sketch cannot be proven fully constrained through current diagnostics",
+      "observed": "The targeted reader returns numerical DOF=null even after eight native relations. StatusOfDimension is declared for future dimension diagnostics.",
+      "expected": "Report available native status with provenance and distinguish calculated geometric mobility from native solver readback."
+    },
+    {
+      "id": "SE2021-016",
+      "status": "resolved",
+      "title": "Native parametric centering and solid regeneration qualified for native standalone Sketch test",
+      "observed": "Part4 is currently centered by coordinates. Local new-profile creation can build a construction diagonal tied to opposite corners and a fixed origin datum. Coordinate dimension declarations do not establish signed driving behavior on this Part.",
+      "expected": "Qualify a nonredundant existing-profile centering path and verify the center stays fixed as native Width and Height change."
+    },
+    {
+      "id": "SE2021-017",
+      "status": "open",
+      "title": "Save As drops the accessible standalone ProfileSets sketch from unconsumed ProfileSets test",
+      "observed": "SE2021 build 221.00.00.114. Part4 had one ProfileSet_1, four 40 mm nonconstruction lines, four endpoint coincidences, two horizontal and two vertical relations, no dimensions, and no bodies. Save As succeeded, with the same document token. After save, ProfileSets.Count=0, indexed geometry and constraints returned E_FAIL, and the retained sketch interface returned 0x800706B5. unconsumed ProfileSets test was left untouched after inspection. connected-profile test persisted as a solid.",
+      "expected": "Qualify durable, separately authorized Ordered Part sketch-feature creation and save/reopen, then verify the exact native ownership, line geometry and eight relations before rebinding. Investigate PartDocument.Sketches and Sketch.Profile as a separate path. No recovery or conversion of the lost standalone profile has been verified."
+    },
+    {
+      "id": "SE2021-018",
+      "status": "resolved",
+      "title": "Native sketch dimension inspection assumes COM identities are hashable",
+      "observed": "Inspection of a native Ordered Part profile failed with an unhashable PyIUnknown before dimension or variable writes. COM identity checks now compare proxies by equality and reject ambiguous matches.",
+      "expected": "Load the local fix in a separately authorized development MCP session, rebind the original unsaved Part5 profile without saving or recreating it, and verify dimension inspection is empty before attempting Width. Live acceptance of the offline fix is pending."
+    },
+    {
+      "id": "SE2021-019",
+      "status": "resolved",
+      "title": "Supervised validation required additional solid operations",
+      "observed": "The initial validation driver omitted profile closure, finite extrusion, thickness edits and solid readbacks. The expanded validation exercised these operations and verified native persistence after reopen.",
+      "expected": "Supervised solid validation should cover profile closure, extrusion, parameter edits and native solid readbacks."
+    },
+    {
+      "id": "SE2021-020",
+      "status": "open",
+      "severity": "P1",
+      "title": "SE2021 rectangular cutout pattern returns E_FAIL",
+      "observed": "On 221.00.00.114, RC1 batch 06 verified a native 2 mm circular through-all seed at (-10,-5) mm. create_pattern rectangular_ex requested a plane-1 3 x 2 grid with 10 mm steps and returned 0x80004005. Native post-checks found only the original protrusion and seed, one solid shell and unchanged seed volume. Installed SE2021 type info declares only the ten-input AddByRectangular on Patterns (DISPID 7). The frozen fallback builds a one-element Python list of the DesignEdgebarFeatures seed and resolves RefPlanes.Item(1). The source-prepared arguments and declared COM types are archived in the read-only investigation. The live receipt did not expose the selected constructor, error site or marshalled VARIANT types.",
+      "expected": "The supported route produces six independently measurable bores including the seed and reports native pattern status. Stable release remains blocked pending resolution or an explicit support-scope decision. No retry was attempted in RC1. The rc2 candidate binds the SE2021 legacy constructor to its MakePy SAFEARRAY(VT_DISPATCH) signature and records binding versus invocation failures without retry. Targeted rc2 live acceptance on commit 0f88025 failed again. The diagnostic confirmed typed binding and exactly one AddByRectangular invocation, which returned 0x80004005. Native post-checks found the original seed and no additional pattern geometry. The invocation failure cause remains unverified. P1 remains open.",
+      "releaseScope": "Confirmed unresolved. SE2021 rectangular pattern creation is excluded from v0.1.4; deferring correction to v0.2 is an approved support-scope decision. rc3 adds a pre-dispatch unsupported guard. Targeted live safe rejection on commit 0cd936d returned the structured unsupported result and left the pre-existing native seed, topology, measurements and document state unchanged. The original failure is not fixed."
+    },
+    {
+      "id": "SE2021-021",
+      "status": "resolved",
+      "severity": "P2",
+      "title": "Assembly Ground relation readback labels the native type as Unknown",
+      "observed": "Solid Edge 2021 returned native relation code 1959028688 for a solved Ground relation. The MCP list and detail readbacks originally labeled it Unknown because the lookup used ordinal values.",
+      "expected": "List and detail should report Ground while preserving raw code 1959028688 and native solved status 1. This was verified on SE2021. Planar relations and populated assembly persistence remain untested."
+    }
+  ]
+}

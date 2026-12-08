@@ -1,10 +1,25 @@
 """Document management tools for Solid Edge MCP."""
 
+from pathlib import Path
 from typing import Any, Literal
 
+from solidedge_mcp.backends.preference_startup import bind_preference_provider
+from solidedge_mcp.backends.template_resolver import PreferenceProvider, TemplateSelection
 from solidedge_mcp.backends.validation import validate_path
 from solidedge_mcp.managers import doc_manager
 from solidedge_mcp.tools._registry import register_tool
+
+
+def _origin_error(operation: str) -> dict[str, Any]:
+    return {
+        "status": "error",
+        "stage": "preflight",
+        "reason": "template_origin_requires_explicit_template",
+        "error": "Use user_assisted provenance only with an explicit template path.",
+        f"{operation}_attempted": False,
+        "document_may_exist": False,
+    }
+
 
 # === Composite: create_document ===
 
@@ -12,27 +27,40 @@ from solidedge_mcp.tools._registry import register_tool
 def create_document(
     type: Literal["part", "assembly", "sheet_metal", "draft", "weldment"] = "part",
     template: str | None = None,
+    template_selection_origin: Literal["user_assisted"] | None = None,
 ) -> dict[str, Any]:
     """Create a new document of the given type; it becomes the active document.
 
-    template: optional template file path, which must exist (None uses the
-    Solid Edge default).
+    Without an explicit template, the MCP-managed preference takes precedence
+    over native default creation. Weldment still requires an explicit template.
+    template_selection_origin: user_assisted labels an explicit user selection
+    for this operation. It does not remember the template.
     """
-    if template:
+    if template_selection_origin is not None and (
+        template_selection_origin != "user_assisted" or not template
+    ):
+        return _origin_error("creation")
+    provenance = {"user_assisted": True} if template_selection_origin is not None else {}
+    if type == "weldment" and template:
         template, err = validate_path(template, must_exist=True)
         if err:
             return err
     match type:
         case "part":
-            return doc_manager.create_part(template=template)
+            return doc_manager.create_part(template=template, **provenance)
         case "assembly":
-            return doc_manager.create_assembly(template=template)
+            return doc_manager.create_assembly(template=template, **provenance)
         case "sheet_metal":
-            return doc_manager.create_sheet_metal(template=template)
+            return doc_manager.create_sheet_metal(template=template, **provenance)
         case "draft":
-            return doc_manager.create_draft(template=template)
+            return doc_manager.create_draft(template=template, **provenance)
         case "weldment":
-            return doc_manager.create_weldment(template=template)
+            result = doc_manager.create_weldment(template=template)
+            if provenance and template is not None and result.get("status") == "created":
+                result["template_selection"] = TemplateSelection(
+                    "weldment", "user_assisted", Path(template),
+                ).metadata(attempted=True)
+            return result
         case _:
             return {"error": f"Unknown document type: {type}"}
 
@@ -158,18 +186,27 @@ def import_file(
     file_path: str,
     target_type: Literal["part", "assembly", "sheet_metal", "draft", "auto"] | None = None,
     template: str | None = None,
+    template_selection_origin: Literal["user_assisted"] | None = None,
 ) -> dict[str, Any]:
     """Import foreign CAD. For STEP, pass a verified installed template, or
-    specify a target type if its configured default meets the project standard.
+    specify a target type if its managed preference or native default meets
+    the project standard.
 
     Use an absolute template path when a particular units standard is required.
     Auto needs a template and otherwise returns input_required before translation.
     Confirm ambiguous engineering intent before importing. Omitting both options
     uses legacy plain Open, which can fail on Solid Edge 2021. Never retry
     automatically after a native error. Check verification before using the result.
+    template_selection_origin: user_assisted labels an explicit user selection
+    for this operation. It does not remember the template.
     """
+    if template_selection_origin is not None and (
+        template_selection_origin != "user_assisted" or not template
+    ):
+        return _origin_error("import")
     if target_type is not None or template is not None:
-        return doc_manager.import_with_template(file_path, target_type, template)
+        provenance = {"user_assisted": True} if template_selection_origin is not None else {}
+        return doc_manager.import_with_template(file_path, target_type, template, **provenance)
     file_path, err = validate_path(file_path, must_exist=True)
     if err:
         return err
@@ -179,15 +216,15 @@ def import_file(
 # === Registration ===
 
 
-def register(mcp: Any) -> None:
+def register(mcp: Any, preference_provider: PreferenceProvider | None = None) -> None:
     """Register document tools with the MCP server."""
     tags = {"document"}
     # Composite tools
-    register_tool(mcp, create_document, tags=tags)
+    register_tool(mcp, bind_preference_provider(create_document, preference_provider), tags=tags)
     register_tool(mcp, open_document, tags=tags)
     register_tool(mcp, close_document, tags=tags, destructive=True)
     register_tool(mcp, save_document, tags=tags, idempotent=True)
     register_tool(mcp, undo_redo, tags=tags)
     # Standalone tools
     register_tool(mcp, activate_document, tags=tags, idempotent=True)
-    register_tool(mcp, import_file, tags=tags)
+    register_tool(mcp, bind_preference_provider(import_file, preference_provider), tags=tags)

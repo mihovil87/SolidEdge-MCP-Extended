@@ -24,8 +24,8 @@ So this document tracks the other question: **does it actually do what it says?*
 
 | | count | what it means |
 |---|---|---|
-| Tools | 119 | the MCP action surface |
-| Resources | 53 + 2 guides | read-only `solidedge://` endpoints |
+| Tools | 123 | the MCP action surface |
+| Resources | 54 + 2 guides | read-only `solidedge://` endpoints |
 | Unit tests | 2,969 (12 skip) | mocked COM; catch shape, not truth |
 | Integration tests | 80 | drive real Solid Edge; 19 pin exact values against a known box, 7 pin the wrong-member and lost-value fixes, 11 pin the synchronous flange, the split, the thicken, the slot, the bead, the lofted flange and the mirror only the volume can see, 5 pin 3D sketch lines, structural frames along them (both methods) and planar relations through References, and there are assembly, draft and sheet-metal fixtures |
 | Structural audits | 7 | all at zero but one documented finding |
@@ -89,8 +89,9 @@ degrees, the symbol-file origin round trip, and the swept-surface refusal;
 document (and the ordered refusal leaving no dead feature), a split by a
 reference plane, and a thicken for all three sides. Each was mutation-tested
 when written. Most tools still have no integration
-test of their own; `scripts/live_sweep.py` is what drives all 119 once, and
-its record (below) is the coverage that exists for the rest.
+test of their own. The latest recorded `scripts/live_sweep.py` run covered the
+119 tools registered at the time. The two template-management tools have
+registered offline coverage.
 
 ### 2. Numeric correctness -- checked, the last item closed
 
@@ -131,8 +132,8 @@ parts gave the louver, thread, contour flange and lofted flange the values
 they were then retried with -- and still refused with, which is what makes
 those refusals final on this install.
 
-`scripts/live_sweep.py` drives all 119 tools through the real server and
-records every outcome in `reference/LIVE_SWEEP.md`. The latest run, on
+`scripts/live_sweep.py` drove all 119 tools registered at the time through the
+real server and recorded every outcome in `reference/LIVE_SWEEP.md`. The latest run, on
 2026-09-18 for the `0.1.0rc1` candidate with everything of the 17th and 18th
 in (synchronous flanges with a bend deduction, splits, thickens, slots, beads,
 lofted flanges, 3D sketch lines, structural frames, assembly relations through

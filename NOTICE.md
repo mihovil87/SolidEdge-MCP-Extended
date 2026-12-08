@@ -20,4 +20,10 @@ source pin, licenses and dependency lock remain as documented above.
 The private AP214 model and its native CAD derivatives are excluded from this
 distribution. The validation documentation summarizes that workflow.
 
+The v0.1.4 development prerelease selectively incorporates work by ZachyLee
+from [Designcenter-Solid-Edge-MCP at 8329f3cb2ba5b79c45804a1131ed778c926d0494](https://github.com/ZachyLee/Designcenter-Solid-Edge-MCP/tree/8329f3cb2ba5b79c45804a1131ed778c926d0494).
+Both external snapshots carry the same MIT notice, retained in
+[upstream/LICENSE](upstream/LICENSE). See the [integration record](docs/integration-v0.1.4.md)
+for the source ancestry and local adaptations.
+
 Solid Edge is a Siemens product. This project is independent. A local licensed installation provides Solid Edge and its COM type libraries.

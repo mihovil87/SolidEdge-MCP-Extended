@@ -292,10 +292,10 @@ class Visitor(ast.NodeVisitor):
 
     def visit_Call(self, node: ast.Call) -> None:  # noqa: N802
         self.generic_visit(node)
-        # com_get(obj, "Member") reads a member by name.
+        # Explicit member lookup helpers remain visible to the audit.
         if (
             isinstance(node.func, ast.Name)
-            and node.func.id == "com_get"
+            and node.func.id in {"com_get", "optional_com_method"}
             and node.args
             and len(node.args) >= 2
             and isinstance(node.args[1], ast.Constant)

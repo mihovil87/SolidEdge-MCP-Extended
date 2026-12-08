@@ -233,7 +233,7 @@ class TestTheApplicationRoot:
 
         assert collection_count("Documents", root="application")(_DocumentManager()) == 4
 
-    def test_the_document_creators_are_wrapped(self):
+    def test_only_document_creators_without_native_inventory_checks_are_wrapped(self):
         from solidedge_mcp.backends.documents import DocumentManager
         from solidedge_mcp.backends.export._drawing import DrawingMixin
 
@@ -242,10 +242,10 @@ class TestTheApplicationRoot:
             "create_assembly",
             "create_sheet_metal",
             "create_draft",
-            "create_weldment",
         )
         for name in creators:
-            assert hasattr(getattr(DocumentManager, name), "__wrapped__"), name
+            assert not hasattr(getattr(DocumentManager, name), "__wrapped__"), name
+        assert hasattr(DocumentManager.create_weldment, "__wrapped__")
         assert hasattr(DrawingMixin.create_drawing, "__wrapped__")
 
 

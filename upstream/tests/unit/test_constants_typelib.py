@@ -21,6 +21,8 @@ from collections import defaultdict
 
 import pytest
 
+from ._se2021_conformance import dump_release
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 DUMP_PATH = REPO_ROOT / "reference" / "typelib_dump.json"
 CONSTANTS_PATH = REPO_ROOT / "src" / "solidedge_mcp" / "backends" / "constants.py"
@@ -56,6 +58,20 @@ LOCAL_GROUPINGS: dict[str, str] = {
     "SaveAsConstants": "our own flag, not a COM enum",
     "DocumentTypeConstants": "aliases of DocumentTypeConstants members (verified below)",
 }
+
+# Retained later-release constants, absent from the SE2021 declarations.
+SE2021_LATER_MEMBERS = {
+    ("DimWeldTypeConstants", "igDimWeldTopGroove"): 73,
+    ("DimWeldTypeConstants", "igDimWeldTopHYWeld"): 75,
+    ("DimWeldTypeConstants", "igDimWeldTopSingleUButt"): 78,
+    ("DimWeldTypeConstants", "igDimWeldTopPermRemBacking"): 80,
+    ("DimWeldTypeConstants", "igDimWeldTopConsumableInsert"): 82,
+    ("DimWeldTypeConstants", "igDimWeldTopCompoundFlareBevelDashed"): 84,
+    ("AssemblyGlobalConstants", "seAssemblyGlobalAdjustableAsm"): 20,
+    ("AssemblyGlobalConstants", "seAssemblyGlobalAdjustableTubes"): 21,
+    ("FaceRotateConstants", "igFaceRotateBySynchronousRotate"): 7,
+}
+
 
 # Members we knowingly keep even though the type library has no such value.
 KNOWN_EXTRA: set[tuple[str, str]] = {
@@ -126,16 +142,30 @@ def test_every_directly_named_enum_matches(enums, constants):
     """A constants class named after a real enum must match it value for value."""
     problems: list[str] = []
     compared = 0
+    is_se2021 = dump_release(DUMP_PATH) == "2021"
+    later_members: dict[tuple[str, str], int] = {}
     for cls_name, members in constants.items():
         if cls_name in LOCAL_GROUPINGS:
             continue
         enum = enums.get(cls_name)
+        if cls_name == "BendCalculationMethodConstants" and is_se2021:
+            assert enum is None
+            # Preserve the values verified with Flanges on SE2026.
+            assert {name: value for name, (value, _) in members.items()} == {
+                "BendCalculationMethodNeutralFactor": 0,
+                "BendCalculationMethodBendDeduction": 1,
+                "BendCalculationMethodBendAllowance": 2,
+            }
+            continue
         assert enum is not None, (
             f"{cls_name} is neither a type library enum nor listed in LOCAL_GROUPINGS. "
             "Add it to LOCAL_GROUPINGS with a note on where its values come from."
         )
         for member, (value, lineno) in members.items():
             if member not in enum:
+                if is_se2021 and (cls_name, member) in SE2021_LATER_MEMBERS:
+                    later_members[cls_name, member] = value
+                    continue
                 if (cls_name, member) not in KNOWN_EXTRA:
                     problems.append(
                         f"constants.py:{lineno} {cls_name}.{member} is not a member of {cls_name}"
@@ -147,6 +177,8 @@ def test_every_directly_named_enum_matches(enums, constants):
                     f"constants.py:{lineno} {cls_name}.{member} = {value}, "
                     f"type library says {enum[member]}"
                 )
+    if is_se2021:
+        assert later_members == SE2021_LATER_MEMBERS
     assert compared >= 20, f"only {compared} constants compared; the audit is not doing its job"
     assert not problems, "constant values disagree with the type library:\n  " + "\n  ".join(
         problems

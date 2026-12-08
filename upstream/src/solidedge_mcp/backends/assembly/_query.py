@@ -8,6 +8,7 @@ from typing import Any
 from solidedge_mcp.backends.errors import error_result
 
 from ..comutil import describe_document_type
+from ..constants import AssemblyRelationConstants
 from ..logging import get_logger
 from ._base import com_get
 
@@ -848,6 +849,7 @@ class QueryMixin:
             # Relation type constants
             type_names = {
                 0: "Ground",
+                AssemblyRelationConstants.igGroundRelation3d: "Ground",
                 1: "Axial",
                 2: "Planar",
                 3: "Connect",

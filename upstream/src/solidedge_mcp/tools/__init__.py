@@ -1,12 +1,12 @@
 """Tool, resource, and prompt registration.
 
-Each module exposes ``register(mcp)``. Tools and resources are registered
-through :mod:`solidedge_mcp.tools._registry` so they run on the COM worker
-thread and carry MCP annotations and tags.
+Each module exposes a register function. Native operations use the existing
+COM worker. Template management dispatches only an eligible native lookup there.
 """
 
 from typing import Any
 
+from solidedge_mcp.backends.template_resolver import PreferenceProvider
 from solidedge_mcp.prompts import register_prompts
 
 from . import (
@@ -20,10 +20,11 @@ from . import (
     query,
     resources,
     sketching,
+    template_management,
 )
 
 
-def register_tools(mcp: Any) -> None:
+def register_tools(mcp: Any, preference_provider: PreferenceProvider | None = None) -> None:
     """Register all tools, resources, and prompts with the MCP server instance."""
     # Guidance (static text)
     guide.register(mcp)
@@ -32,10 +33,11 @@ def register_tools(mcp: Any) -> None:
     resources.register(mcp)
     # Tools (actions that modify state)
     connection.register(mcp)
-    documents.register(mcp)
+    documents.register(mcp, preference_provider)
     sketching.register(mcp)
     features.register(mcp)
     assembly.register(mcp)
     query.register(mcp)
     export.register(mcp)
     diagnostics.register(mcp)
+    template_management.register(mcp, preference_provider)

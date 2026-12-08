@@ -8,6 +8,8 @@ from solidedge_mcp.backends.errors import error_result
 
 from ..logging import get_logger
 from ..validation import guard_overwrite
+from ..volume_report import body_box
+from ._stl_units import verify_stl_units
 
 _logger = get_logger(__name__)
 
@@ -78,20 +80,13 @@ class FileExportMixin:
             quality_map = {"Low": 0.01, "Medium": 0.001, "High": 0.0001}
             quality_map.get(quality, 0.001)
 
-            # Save as STL
-            # Note: Actual method may vary by Solid Edge version
-            # Some Solid Edge versions expose other export entry points; there
-            # is no working fallback here, so a failure is swallowed exactly as
-            # before rather than probed for with hasattr.
             err = guard_overwrite(file_path, overwrite)
             if err:
                 return err
 
-            with contextlib.suppress(Exception):
-                doc.SaveCopyAs(file_path)
+            doc.SaveCopyAs(file_path)
 
-            # The write above is suppressed because some Solid Edge versions
-            # expose other entry points, so the file is what proves it worked.
+            # A failed overwrite must not be verified against a stale file.
             if not os.path.exists(file_path):
                 return {
                     "error": (
@@ -106,6 +101,7 @@ class FileExportMixin:
                 "format": "STL",
                 "path": file_path,
                 "quality": quality,
+                **verify_stl_units(file_path, body_box(doc)),
                 "size_bytes": os.path.getsize(file_path),
             }
         except Exception as e:

@@ -62,6 +62,16 @@ class TestSuppressComponent:
         doc.SetSuppressComponent.assert_called_once_with(occ)
         occ.Suppress.assert_not_called()
 
+    def test_missing_suppression_method_reports_unsupported(self, asm_mgr):
+        am, doc = asm_mgr
+        occurrence = self._occurrences(doc)
+        del doc.SetSuppressComponent
+
+        result = am.suppress_component(0)
+
+        assert result["unsupported"] is True
+        occurrence.Suppress.assert_not_called()
+
     def test_unsuppress_reports_unsupported(self, asm_mgr):
         """UnSuppress lives on a SuppressComponent that cannot be looked up."""
         am, doc = asm_mgr

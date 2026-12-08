@@ -36,3 +36,22 @@ class TestProfileOriginElement:
         from solidedge_mcp.backends.comutil import profile_origin_element
 
         assert profile_origin_element(self._profile()) is None
+
+
+def test_optional_method_distinguishes_unknown_name_from_disconnection():
+    import pytest
+    from pywintypes import com_error
+
+    from solidedge_mcp.backends.comutil import optional_com_method
+
+    class Proxy:
+        def __init__(self, hresult):
+            self.hresult = hresult
+
+        def __getattr__(self, _name):
+            raise com_error(self.hresult, "dispatch", None, None)
+
+    assert optional_com_method(Proxy(-2147352570), "Absent") is None
+    with pytest.raises(com_error) as caught:
+        optional_com_method(Proxy(-2147417848), "Unavailable")
+    assert caught.value.hresult == -2147417848

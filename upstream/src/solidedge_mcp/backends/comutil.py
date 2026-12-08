@@ -6,6 +6,7 @@ import contextlib
 from typing import Any
 
 from .constants import DOCUMENT_TYPE_NAMES, FEATURE_TYPE_NAMES
+from .errors import raw_com_hresult
 
 
 def com_get(obj: Any, member: str, default: Any = None) -> Any:
@@ -24,6 +25,23 @@ def com_get(obj: Any, member: str, default: Any = None) -> Any:
         return getattr(obj, member)
     except Exception:
         return default
+
+
+def optional_com_method(obj: Any, member: str) -> Any:
+    """Resolve a release-dependent method before invoking it.
+
+    Report absent members only. Disconnection, access and invocation failures
+    must keep their original diagnostics.
+    """
+    try:
+        method = getattr(obj, member)
+    except AttributeError:
+        return None
+    except Exception as exc:
+        if raw_com_hresult(exc) in (0x80020003, 0x80020006):
+            return None
+        raise
+    return method if callable(method) else None
 
 
 def describe_feature_type(raw: Any) -> dict[str, Any]:

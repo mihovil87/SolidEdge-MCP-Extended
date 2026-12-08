@@ -41,6 +41,12 @@ def cad(tmp_path, monkeypatch):
 def deny_translation(cad):
     cad.app.Documents.OpenWithTemplate.assert_not_called()
     cad.app.Documents.Open.assert_not_called()
+    cad.app.Documents.Add.assert_not_called()
+    cad.app.SetDefaultTemplatePath.assert_not_called()
+    cad.app.Activate.assert_not_called()
+    cad.old_doc.Save.assert_not_called()
+    cad.old_doc.Close.assert_not_called()
+    cad.old_doc.Activate.assert_not_called()
     cad.sketch.clear_state.assert_not_called()
     assert cad.manager.active_document is cad.old_doc
 
@@ -58,6 +64,8 @@ def test_explicit_template(cad, target):
         "imported", str(cad.source), "Imported", "Part"
     )
     assert result["template_source"] == "explicit"
+    assert result["template_selection"]["source"] == "explicit"
+    assert result["template_selection"]["native_use"] == "result_verified"
     assert result["verification"] == {
         "status": "verified",
         "solid_body_count": 1,
@@ -75,6 +83,9 @@ def test_default_template(cad, target, suffix, code, label):
     template = cad.template.with_name("default" + suffix)
     template.write_bytes(b"template")
     cad.app.GetDefaultTemplatePath.return_value = str(template)
+    cad.manager.preference_provider = Mock(
+        **{"inspect.return_value": {"preferences": {target: {"state": "unset"}}}}
+    )
     cad.doc.Type = code
     result = documents.import_file(str(cad.source), target)
     cad.app.GetDefaultTemplatePath.assert_called_once_with(code)
@@ -83,10 +94,16 @@ def test_default_template(cad, target, suffix, code, label):
     assert result["status"] == "imported"
     assert result["type"] == label
     assert result["template_source"] == "application_default"
+    assert result["template_selection"]["source"] == "native_application_default"
+    assert result["template_selection"]["native_lookup_attempted"] is True
+    assert result["template_selection"]["effective_path"] is None
+    cad.connection.get_application.assert_called_once_with()
     assert result["verification"]["status"] == ("verified" if code == 1 else "not_performed")
 
 
 def test_legacy_import(cad):
+    provider = Mock(**{"inspect.side_effect": AssertionError("legacy import queried preferences")})
+    cad.manager.preference_provider = provider
     result = documents.import_file(str(cad.source))
     assert result == {
         "status": "imported", "path": str(cad.source), "name": "Imported", "type": "Part"
@@ -95,6 +112,71 @@ def test_legacy_import(cad):
     cad.app.Documents.OpenWithTemplate.assert_not_called()
     cad.app.GetDefaultTemplatePath.assert_not_called()
     cad.sketch.clear_state.assert_not_called()
+    provider.inspect.assert_not_called()
+
+
+def test_managed_import_uses_saved_path_without_lookup_or_persistence(cad):
+    provider = Mock(**{"inspect.return_value": {"preferences": {
+        "part": {"state": "configured", "path": str(cad.template)},
+    }}})
+    cad.manager.preference_provider = provider
+    result = documents.import_file(str(cad.source), "part")
+    assert result["status"] == "imported"
+    assert result["template"] == str(cad.template)
+    assert result["template_source"] == "mcp_user_preference"
+    assert result["template_selection"] == {
+        "source": "mcp_user_preference", "target_type": "part",
+        "selected_path": str(cad.template), "effective_path": None,
+        "file_compatibility": "compatible", "native_lookup_attempted": False,
+        "native_use": "result_verified",
+    }
+    cad.app.GetDefaultTemplatePath.assert_not_called()
+    cad.app.Documents.OpenWithTemplate.assert_called_once_with(str(cad.source), str(cad.template))
+    assert provider.mock_calls == [("inspect", (), {})]
+
+
+def test_explicit_import_bypasses_unavailable_preference_storage(cad):
+    provider = Mock(**{"inspect.side_effect": OSError("offline preference read failure")})
+    cad.manager.preference_provider = provider
+    result = documents.import_file(str(cad.source), "auto", str(cad.template))
+    assert result["status"] == "imported"
+    provider.inspect.assert_not_called()
+    cad.app.GetDefaultTemplatePath.assert_not_called()
+
+
+def test_unavailable_preferences_do_not_trigger_import_lookup(cad):
+    cad.manager.preference_provider = Mock(
+        **{"inspect.side_effect": OSError("offline preference read failure")}
+    )
+    result = documents.import_file(str(cad.source), "part")
+    assert result["reason"] == "preference_storage_unavailable"
+    assert result["import_attempted"] is False
+    assert result["native_lookup_attempted"] is False
+    cad.connection.get_application.assert_not_called()
+    cad.app.GetDefaultTemplatePath.assert_not_called()
+    deny_translation(cad)
+
+
+def test_managed_source_conflict_preserves_accepted_selection(cad):
+    cad.manager.preference_provider = Mock(**{"inspect.return_value": {"preferences": {
+        "part": {"state": "configured", "path": str(cad.template)},
+    }}})
+    result = documents.import_file(str(cad.template), "part")
+    assert result["reason"] == "source_is_template"
+    assert result["template_selection"]["selected_path"] == str(cad.template)
+    assert result["template_selection"]["native_use"] == "not_attempted"
+    cad.connection.get_application.assert_not_called()
+    deny_translation(cad)
+
+
+def test_partial_import_keeps_selected_path(cad):
+    cad.app.Documents.OpenWithTemplate.side_effect = RuntimeError("offline translation error")
+    result = documents.import_file(str(cad.source), "part", str(cad.template))
+    assert result["status"] == "partial"
+    assert result["template_selection"]["selected_path"] == str(cad.template)
+    assert result["template_selection"]["effective_path"] is None
+    assert result["template_selection"]["native_use"] == "unconfirmed"
+    cad.app.Documents.OpenWithTemplate.assert_called_once_with(str(cad.source), str(cad.template))
 
 
 @pytest.mark.parametrize(
@@ -146,8 +228,15 @@ def test_path_preflight(cad, monkeypatch, kind, role):
     deny_translation(cad)
 
 
-@pytest.mark.parametrize("default", [None, "", "wrong_type", "missing"])
-def test_unresolved_default(cad, default):
+@pytest.mark.parametrize("default,resolution_reason", [
+    (None, "default_template_missing"),
+    ("", "default_template_missing"),
+    ("wrong_type", "default_template_type_mismatch"),
+    ("missing", "default_template_missing"),
+    ("relative.par", "default_template_invalid_path"),
+    (r"C:\Templates\NUL.par", "default_template_invalid_path"),
+])
+def test_unresolved_default(cad, default, resolution_reason):
     if default == "wrong_type":
         other = cad.template.with_suffix(".dft")
         other.write_bytes(b"template")
@@ -158,8 +247,52 @@ def test_unresolved_default(cad, default):
     result = documents.import_file(str(cad.source), "part")
     assert result["status"] == "input_required"
     assert result["reason"] == "default_template_unresolved"
-    assert result["import_attempted"] is False
+    assert result["resolution_reason"] == resolution_reason
+    assert result["native_lookup_succeeded"] is True
+    assert result["doc_type"] == 1
+    assert result["expected_extension"] == ".par"
+    assert result["import_attempted"] is result["document_may_exist"] is False
+    assert "template_path" not in result
+    if isinstance(default, str):
+        assert result["native_template_path"] == default
+    else:
+        assert "native_template_path" not in result
     cad.app.GetDefaultTemplatePath.assert_called_once_with(1)
+    deny_translation(cad)
+
+
+def test_unavailable_default_import_never_translates(cad, monkeypatch):
+    original_open = Path.open
+
+    def deny_template(path, *args, **kwargs):
+        if path == cad.template:
+            raise PermissionError("offline denied")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", deny_template)
+    result = documents.import_file(str(cad.source), "part")
+    assert result["status"] == "input_required"
+    assert result["reason"] == "default_template_unresolved"
+    assert result["resolution_reason"] == "default_template_unavailable"
+    assert result["import_attempted"] is result["document_may_exist"] is False
+    deny_translation(cad)
+
+
+def test_default_import_requires_cached_connected_application(cad, monkeypatch):
+    app = cad.app
+    cad.connection.application = app
+    monkeypatch.setattr(
+        cad.connection, "get_application", SolidEdgeConnection.get_application.__get__(cad.connection)
+    )
+    connect = Mock()
+    monkeypatch.setattr(cad.connection, "connect", connect)
+    result = documents.import_file(str(cad.source), "part")
+    assert result["status"] == "error"
+    assert result["reason"] == "application_unavailable"
+    assert result["import_attempted"] is result["document_may_exist"] is False
+    assert "native_lookup_succeeded" not in result
+    connect.assert_not_called()
+    app.GetDefaultTemplatePath.assert_not_called()
     deny_translation(cad)
 
 
@@ -186,6 +319,9 @@ def test_typed_error(cad, monkeypatch, stage):
     assert result["import_attempted"] is attempted
     assert result["document_may_exist"] is attempted
     assert result["translation_succeeded"] is (stage in {"document_information", "verification"})
+    if stage == "template_resolution":
+        assert result["reason"] == "default_lookup_failed"
+        assert result["native_lookup_succeeded"] is False
     assert private not in repr(result)
     assert "traceback" not in result
     assert cad.app.Documents.OpenWithTemplate.call_count == int(attempted)

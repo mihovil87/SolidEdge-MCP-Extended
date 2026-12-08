@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from datetime import UTC, datetime
@@ -657,6 +658,10 @@ def main():
         help=f"Solid Edge install directory (default: {DEFAULT_INSTALL_DIR})",
     )
     parser.add_argument(
+        "--solid-edge-version",
+        help="Release label for the dump. Defaults to the year in the install directory name.",
+    )
+    parser.add_argument(
         "--output",
         default="reference/typelib_dump.json",
         help="Output JSON file path (default: reference/typelib_dump.json)",
@@ -726,11 +731,13 @@ def main():
         for name, err in failures:
             print(f"  {name}: {err}")
 
-    # Build output
+    # The same scraper is used for different releases and copied installations.
+    release = re.fullmatch(r"Solid Edge (\d{4})", Path(args.install_dir).name, re.IGNORECASE)
+    reported_version = args.solid_edge_version or (release[1] if release else "unknown")
     data = {
         "metadata": {
             "scraped_at": datetime.now(UTC).isoformat(),
-            "solid_edge_version": "2026",
+            "solid_edge_version": reported_version,
             "install_path": args.install_dir,
             "typelib_count": len(typelibs),
             "failures": len(failures),

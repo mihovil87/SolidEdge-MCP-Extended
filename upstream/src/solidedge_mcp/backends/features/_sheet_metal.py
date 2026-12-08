@@ -9,7 +9,7 @@ from win32com.client import VARIANT
 
 from solidedge_mcp.backends.errors import error_result
 
-from ..comutil import com_get
+from ..comutil import com_get, optional_com_method
 from ..constants import (
     BendCalculationMethodConstants,
     DirectionConstants,
@@ -2557,11 +2557,17 @@ class SheetMetalMixin:
                 DirectionConstants.igRight if direction == "Normal" else DirectionConstants.igLeft
             )
 
+            slots = model.Slots
+            add_slot = optional_com_method(slots, "AddMultiBody")
+            if add_slot is None:
+                return {
+                    "error": "Slots.AddMultiBody is unavailable on this Solid Edge interface.",
+                    "unsupported": True,
+                }
             body = model.Body
             body_arr = [body]
 
-            slots = model.Slots
-            slots.AddMultiBody(
+            add_slot(
                 1,
                 (profile,),
                 dir_const,
@@ -2629,11 +2635,17 @@ class SheetMetalMixin:
                 DirectionConstants.igRight if direction == "Normal" else DirectionConstants.igLeft
             )
 
+            slots = model.Slots
+            add_slot = optional_com_method(slots, "AddSyncMultiBody")
+            if add_slot is None:
+                return {
+                    "error": "Slots.AddSyncMultiBody is unavailable on this Solid Edge interface.",
+                    "unsupported": True,
+                }
             body = model.Body
             body_arr = [body]
 
-            slots = model.Slots
-            slots.AddSyncMultiBody(
+            add_slot(
                 1,
                 (profile,),
                 dir_const,

@@ -2,6 +2,11 @@
 
 from typing import Any, Literal
 
+from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
+from fastmcp.tools.tool import ToolResult
+from mcp.types import CallToolRequestParams
+
+from solidedge_mcp.backends.connection import default_template_doc_type_error
 from solidedge_mcp.backends.validation import guard_overwrite, validate_path
 from solidedge_mcp.managers import connection
 from solidedge_mcp.tools._registry import register_tool
@@ -176,11 +181,48 @@ def run_macro(filename: str) -> dict[str, Any]:
 # === Registration ===
 
 
+def manage_dialog() -> dict[str, Any]:
+    """List connected Solid Edge dialogs and COM recovery status without COM.
+
+    Respond to dialogs in Solid Edge. After a timeout, check the affected
+    document before restarting the development MCP server.
+    """
+    from solidedge_mcp.backends.com_thread import RECOVERY_GUIDANCE, com_thread, dialog_status
+
+    state = com_thread.status()
+    result = {**state, "dialogs": dialog_status()}
+    if state["recovery_required"]:
+        result["next_step"] = RECOVERY_GUIDANCE
+    return result
+
+
+class _DefaultTemplateArgumentGuard(Middleware):
+    """Validate the getter's decoded input before FastMCP binds tool arguments."""
+
+    async def on_call_tool(
+        self,
+        context: MiddlewareContext[CallToolRequestParams],
+        call_next: CallNext[CallToolRequestParams, ToolResult],
+    ) -> ToolResult:
+        arguments = context.message.arguments or {}
+        if (
+            context.message.name == "app_config"
+            and arguments.get("property") == "get_template"
+            and "doc_type" in arguments
+        ):
+            error = default_template_doc_type_error(arguments["doc_type"])
+            if error is not None:
+                return ToolResult(structured_content=error)
+        return await call_next(context)
+
+
 def register(mcp: Any) -> None:
     """Register connection tools with the MCP server."""
+    mcp.add_middleware(_DefaultTemplateArgumentGuard())
     tags = {"app"}
     # Composite tools
     register_tool(mcp, manage_connection, tags=tags, destructive=True)
+    register_tool(mcp, manage_dialog, tags=tags, read_only=True, idempotent=True, com=False)
     register_tool(mcp, app_command, tags=tags)
     register_tool(mcp, app_config, tags=tags)
     # Standalone tools

@@ -5,6 +5,7 @@ from typing import Any
 
 from solidedge_mcp.backends.errors import error_result
 
+from ..comutil import optional_com_method
 from ..logging import get_logger
 from ._base import com_get
 
@@ -25,11 +26,15 @@ class PropertiesMixin:
 
             occurrence = occurrences.Item(component_index + 1)
 
-            # Occurrence exposes no Suppress member (verified against
-            # assembly.tlb). Suppression goes through the document, which hands
-            # back a SuppressComponent object; that object owns UnSuppress.
             if suppress:
-                doc.SetSuppressComponent(occurrence)
+                set_suppressed = optional_com_method(doc, "SetSuppressComponent")
+                if set_suppressed is None:
+                    return {
+                        "error": "Component suppression is unavailable on this assembly interface.",
+                        "unsupported": True,
+                        "component": component_index,
+                    }
+                set_suppressed(occurrence)
                 return {"status": "updated", "component": component_index, "suppressed": True}
 
             return {

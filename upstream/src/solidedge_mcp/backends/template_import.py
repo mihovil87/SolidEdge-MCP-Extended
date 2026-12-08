@@ -3,38 +3,16 @@
 from __future__ import annotations
 
 import math
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .constants import DocumentTypeConstants as Types
 from .errors import com_hresult, raw_com_hresult
+from .preference_startup import preference_provider_for_call
 from .query._base import r8_array
+from .template_resolver import TemplateResolutionError, resolve_template
+from .templates import SUFFIX_TYPES, TARGETS, readable_file
 
 if TYPE_CHECKING:
     from .documents import DocumentManager
-
-# Native template suffixes are checked independently of the source filename.
-# Type values were checked against the installed Solid Edge 2021 constant.tlb.
-_TARGETS = {
-    "part": (".par", Types.igPartDocument, "Part"),
-    "assembly": (".asm", Types.igAssemblyDocument, "Assembly"),
-    "sheet_metal": (".psm", Types.igSheetMetalDocument, "SheetMetal"),
-    "draft": (".dft", Types.igDraftDocument, "Draft"),
-}
-_SUFFIX_TYPES = {suffix: target for target, (suffix, _, _) in _TARGETS.items()}
-
-
-def _readable_file(value: str) -> Path:
-    path = Path(value)
-    if not path.is_absolute():
-        raise ValueError("absolute path required")
-    path = path.resolve(strict=True)
-    if not path.is_file():
-        raise ValueError("regular file required")
-    with path.open("rb") as stream:
-        if not stream.read(1):
-            raise ValueError("nonempty file required")
-    return path
 
 
 def _input_required(reason: str, message: str, **evidence: Any) -> dict[str, Any]:
@@ -43,8 +21,8 @@ def _input_required(reason: str, message: str, **evidence: Any) -> dict[str, Any
         "stage": "template_resolution",
         "reason": reason,
         "message": message,
-        "supported_targets": [*_TARGETS, "auto"],
-        "template_extensions": dict(_SUFFIX_TYPES),
+        "supported_targets": [*TARGETS, "auto"],
+        "template_extensions": dict(SUFFIX_TYPES),
         "import_attempted": False,
         "document_may_exist": False,
         **evidence,
@@ -119,85 +97,76 @@ def _measure_step_part(doc: Any) -> dict[str, Any] | None:
 
 
 def import_with_template(
-    manager: DocumentManager, file_path: str, target_type: str | None, template: str | None
+    manager: DocumentManager, file_path: str, target_type: str | None, template: str | None, *,
+    user_assisted: bool = False,
 ) -> dict[str, Any]:
     try:
-        source = _readable_file(file_path)
+        source = readable_file(file_path)
     except (OSError, ValueError, RuntimeError):
         return _failure(
             "preflight", "invalid_source",
             "Supply an absolute path to a readable, nonempty CAD file.",
         )
 
-    if target_type not in (None, "auto") and target_type not in _TARGETS:
-        return _input_required("unsupported_target", "Choose a supported native document type.")
-    if template is None and target_type in (None, "auto"):
-        return _input_required(
-            "target_or_template_required",
-            "Which native document type and template standard should be used? "
-            "Supply a verified installed template, or choose a type if its default is suitable.",
-        )
+    app = None
 
-    template_path = None
-    if template is not None:
-        try:
-            template_path = _readable_file(template)
-        except (OSError, ValueError, RuntimeError):
-            return _input_required(
-                "invalid_template", "Supply the absolute path to a readable, nonempty installed template.",
-            )
-        template_target = _SUFFIX_TYPES.get(template_path.suffix.lower())
-        if template_target is None:
-            return _input_required(
-                "unsupported_template", "Choose an installed template with a supported native extension.",
-            )
-        if target_type not in (None, "auto", template_target):
-            return _input_required(
-                "target_template_conflict", "Choose a template that matches the requested native type.",
-                requested_target=target_type, template_target=template_target,
-            )
-        target_type = template_target
+    def get_application() -> Any:
+        nonlocal app
+        if app is None:
+            try:
+                app = manager.connection.get_application()
+            except Exception as exc:
+                raise TemplateResolutionError(
+                    "application_unavailable",
+                    "Solid Edge application is unavailable for template-aware import.",
+                ) from exc
+        return app
 
-    suffix, type_code, type_name = _TARGETS[target_type]
+    def lookup_default(code: int) -> Any:
+        return manager.connection._read_default_template_path(get_application(), code)
+
     try:
-        app = manager.connection.get_application()
-    except Exception as exc:
-        return _failure(
-            "template_resolution", "application_unavailable",
-            "Solid Edge application is unavailable for template-aware import.", exc=exc,
+        selection = resolve_template(
+            "import", target_type, template,
+            preference_provider=preference_provider_for_call(manager.preference_provider),
+            native_default_lookup=lookup_default,
+            user_assisted=user_assisted,
         )
+    except TemplateResolutionError as exc:
+        if exc.required_input is not None:
+            return _input_required(exc.reason, str(exc), **exc.evidence)
+        native_error = exc.__cause__ if exc.reason in {
+            "application_unavailable", "default_lookup_failed",
+        } else None
+        return _failure(exc.stage, exc.reason, str(exc), exc=native_error, **exc.evidence)
 
-    template_source = "explicit"
-    if template_path is None:
-        template_source = "application_default"
-        try:
-            default = manager.connection._read_default_template_path(app, type_code)
-        except Exception as exc:
-            return _failure(
-                "template_resolution", "default_lookup_failed",
-                "Solid Edge default template lookup failed.", exc=exc,
-            )
-        try:
-            template_path = _readable_file(default) if isinstance(default, str) else None
-        except (OSError, ValueError, RuntimeError):
-            template_path = None
-        if template_path is None or template_path.suffix.lower() != suffix:
-            return _input_required(
-                "default_template_unresolved",
-                "Supply a verified installed template for the requested native type.",
-                requested_target=target_type,
-            )
-
+    template_path = selection.path
+    target_type = selection.target
+    assert template_path is not None and target_type is not None
+    _, type_code, type_name = TARGETS[target_type]
     if source == template_path:
         return _failure(
             "preflight", "source_is_template", "Choose a source file distinct from the template.",
+            template_selection=selection.metadata(),
+        )
+    try:
+        app = get_application()
+    except TemplateResolutionError as exc:
+        return _failure(
+            exc.stage, exc.reason, str(exc), exc=exc.__cause__,
+            template_selection=selection.metadata(),
         )
 
+    template_source = {
+        "native_application_default": "application_default",
+        "user_assisted": "explicit",
+    }.get(selection.source, selection.source)
     details = {
         "path": str(source),
         "template": str(template_path),
         "template_source": template_source,
         "target_type": target_type,
+        "template_selection": selection.metadata(attempted=True),
     }
     attempted = False
     try:
@@ -211,13 +180,14 @@ def import_with_template(
             "translation", "open_with_template_failed",
             "Solid Edge template-aware translation failed. Inspect document state before resuming.",
             attempted=attempted, exc=exc,
+            template_selection=selection.metadata(attempted=attempted),
         )
     if doc is None:
         manager.on_connection_lost()
         return _failure(
             "translation", "document_not_returned",
             "Solid Edge returned no document. Inspect document state before resuming.",
-            attempted=True,
+            attempted=True, template_selection=selection.metadata(attempted=True),
         )
 
     manager.active_document = doc
@@ -263,6 +233,7 @@ def import_with_template(
                 attempted=True, translated=True, **details,
             )
 
+    details["template_selection"] = selection.metadata(attempted=True, verified=True)
     return {
         "status": "imported",
         "import_attempted": True,

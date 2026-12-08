@@ -7,6 +7,10 @@ This roadmap describes the intended direction of SolidEdge-MCP-Extended. All fut
 | v0.1.0 | Six additive tools for selected-edge features, parametric rectangles, sketch inspection and document targeting | Released development preview |
 | v0.1.1 | Attach-only workflow guidance, structured connection diagnostics and narrowed startup fallback with the legacy default | Released development preview |
 | v0.1.2 | Template-aware foreign CAD import with live AP242 and AP214 Part validation on Solid Edge 2021 | Development prerelease |
+| v0.1.4a6 | Persistent native Ordered Part sketches, driving sketch dimensions, parametric centering and solid regeneration | Live acceptance complete on Solid Edge 2021 |
+| v0.1.4rc1 | Release-candidate qualification of the frozen v0.1.4 feature set | Live testing concluded |
+| v0.1.4rc3 | SE2021 support scope excludes MCP rectangular pattern creation and preserves the 134-tool interface | Final release candidate accepted. Stable deployment and publication await approval |
+| v0.1.4 | Stable metadata and package prepared from accepted rc3 | Local release prepared. Deployment and publication await approval |
 | v0.2.0 | Geometric selection, advanced native parametric sketches, shared driving variables, multi-profile cutouts | Planned |
 | v0.3.0 | Native Hole features, including investigation of simple holes, counterbores, countersinks and thread specifications | Planned research |
 | v0.4.0 | Assembly relationships, component verification and interference detection | Planned |
@@ -14,6 +18,12 @@ This roadmap describes the intended direction of SolidEdge-MCP-Extended. All fut
 | v0.6.0 | Physical properties, interoperability and wider compatibility checks | Planned |
 | v0.7.0 | Advanced modelling and Synchronous operations | Planned research |
 | v1.0.0 | Mature, documented and systematically validated engineering workflow | Long-term target |
+
+## v0.1.4 feature freeze
+
+Live validation verified native standalone Sketch persistence, centred sketch and solid regeneration, and post-reopen parameter changes.
+
+RC1 live regression testing has concluded. The rc2 Ground readback passed, and the native pattern invocation continued to fail on SE2021. The approved v0.1.4rc3 scope excludes that route and retains unresolved SE2021-020 for v0.2. The targeted live rejection passed. Stable deployment and publication await separate approval. Remaining enhancements and untested variants stay deferred to future versions and deployment maintenance.
 
 ## Next: v0.2.0
 

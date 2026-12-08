@@ -346,3 +346,11 @@ class TestVolumeDecidesWhenFacesDoNot:
         mgr = _Mgr(doc)
         assert mgr._geometry_snapshot() == (1, 6, None)
         assert "error" in verifies_geometry(lambda self_: {"status": "created"})(mgr)
+
+def test_no_geometry_reports_cleanup_candidates_without_deleting(monkeypatch):
+    mgr = _Mgr(_FakeDoc(models_count=1, face_count=6))
+    names = iter((["Base", "Cut"], ["Base", "Cut", "Cut"]))
+    monkeypatch.setattr(mgr, "_feature_names", lambda: next(names))
+    result = mgr.make(new_faces=6)
+    assert result["cleanup_candidates"] == ["Cut"]
+    assert result["removed_features"] == []

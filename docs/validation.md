@@ -87,6 +87,10 @@ Live validation through `solidedge-dev` verified successful attachment to Solid 
 
 Startup fallback is covered by mocks and remains unverified live. The live negative attach-only test and new geometry and persistence tests were outside this run. The original native exception remains unresolved.
 
+## Native parametric solid acceptance
+
+On SE2021 Community Edition build 221.00.00.114, a feature-owned profile retained its Width and Height driving dimensions, geometric relations and the `Thickness = Width / 4` dependency across Save As and reopen. Independent variable edits and formula-driven regeneration passed native geometry and topology checks. A separate native standalone Sketch workflow verified save and reopen, centred resizing, extrusion and post-reopen regeneration.
+
 ## v0.1.0 live baseline
 
 Live validation used the registered 125-tool MCP server on Solid Edge 2021, build `221.00.00.114`. These results summarize the measured response records. Rectangle body measurements are expressed relative to their original fixture to avoid publishing project-specific geometry. The recorded live results below are from the original fixture. The generic 100 × 80 × 6 mm coupon in the public harness has yet to be run live.
@@ -106,3 +110,7 @@ Live validation used the registered 125-tool MCP server on Solid Edge 2021, buil
 - The profile interface does not expose a numerical solver DOF count. Closed-profile code `0` establishes profile validation.
 - Topology indices can change after a geometry edit. Edge verification checks valid solid geometry and feature-specific properties. Review [targeting and failure handling](../SECURITY.md) before saving a result.
 - One standalone harness attempt hit an MCP response serialization error. Another failed to attach to a running Solid Edge process. The successful live geometry and persistence validation used the registered MCP server in the interactive desktop session.
+
+## v0.1.4 release scope
+
+The supervised SE2021 check verified structured rejection of rectangular feature pattern creation before native dispatch and confirmed that document state and geometry were preserved. SE2021-020 remains unresolved and deferred to v0.2. The Ground relation readback preserved the original native relation enum and solved status. See [known limitations](known-limitations.md) for additional scope and untested variants.

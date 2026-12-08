@@ -161,9 +161,8 @@ class CallVisitor(ast.NodeVisitor):
     def _check(self, node: ast.Call, func: ast.Attribute) -> None:
         method = func.attr
         argc = len(node.args) + len(node.keywords)
-        ifaces = [
-            i for i in self._resolve_iface(func.value) if method in self.iface_methods.get(i, {})
-        ]
+        receivers = self._resolve_iface(func.value)
+        ifaces = [i for i in receivers if method in self.iface_methods.get(i, {})]
         loc = f"{self.path.relative_to(ROOT).as_posix()}:{node.lineno}"
 
         if ifaces:
@@ -174,6 +173,8 @@ class CallVisitor(ast.NodeVisitor):
                 self.findings.append((loc, ",".join(ifaces), method, argc, windows, True))
             return
 
+        if receivers:
+            return  # A known receiver with a missing member belongs to the receiver audit.
         windows = self.any_windows.get(method)
         if not windows:
             return  # unknown member name; the member-name audit covers that
@@ -194,10 +195,39 @@ def build_inferring_visitor(receivers: ModuleType, typelib: object, iface_method
             super().__init__(path, tl)
             self.checker = CallVisitor(path, iface_methods, any_windows)
             self.checker.infer = self._infer
+            self.optional_methods: list[dict[str, ast.Attribute]] = [{}]
+
+        def visit_FunctionDef(self, node: ast.FunctionDef) -> None:  # noqa: N802
+            self.optional_methods.append({})
+            super().visit_FunctionDef(node)
+            self.optional_methods.pop()
+
+        visit_AsyncFunctionDef = visit_FunctionDef  # type: ignore[assignment]
+
+        def visit_Assign(self, node: ast.Assign) -> None:  # noqa: N802
+            super().visit_Assign(node)
+            if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
+                return
+            name = node.targets[0].id
+            value = node.value
+            self.optional_methods[-1].pop(name, None)
+            if (
+                isinstance(value, ast.Call)
+                and isinstance(value.func, ast.Name)
+                and value.func.id == "optional_com_method"
+                and len(value.args) == 2
+                and isinstance(value.args[1], ast.Constant)
+                and isinstance(value.args[1].value, str)
+            ):
+                self.optional_methods[-1][name] = ast.Attribute(
+                    value=value.args[0], attr=value.args[1].value, ctx=ast.Load()
+                )
 
         def visit_Call(self, node: ast.Call) -> None:  # noqa: N802
             super().visit_Call(node)
             func = node.func
+            if isinstance(func, ast.Name):
+                func = self.optional_methods[-1].get(func.id)
             if isinstance(func, ast.Attribute) and PASCAL.match(func.attr):
                 starred = any(isinstance(a, ast.Starred) for a in node.args) or any(
                     k.arg is None for k in node.keywords

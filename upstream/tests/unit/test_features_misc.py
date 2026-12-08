@@ -9,6 +9,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from pywintypes import com_error
+from win32com.client import gencache
+
 from solidedge_mcp.backends.constants import FaceRotateConstants
 
 
@@ -21,6 +24,7 @@ def managers():
     # Default: active document with models collection
     doc = MagicMock()
     doc_mgr.get_active_document.return_value = doc
+    doc.Application.Version = "226.00.10.03"
 
     # Default: model exists (models.Count >= 1)
     models = MagicMock()
@@ -1304,6 +1308,93 @@ class TestCreatePatternRectangularEx:
         assert args[2] is doc.RefPlanes.Item.return_value
         assert args[3:] == (3, 2, 0.01, 0.02, 0.0, 2, 0, 0)
 
+    @pytest.mark.parametrize("version", ["221.00.00.114", "221.01.00.000"])
+    def test_se2021_rejects_before_resolving_pattern_constructor(self, feature_mgr, managers, monkeypatch, version):
+        _, _, doc, _, model, _ = managers
+        doc.Application.Version = version
+        bind = MagicMock()
+        monkeypatch.setattr(gencache, "EnsureDispatch", bind)
+
+        result = feature_mgr.create_pattern_rectangular_ex("Hole1", 3, 2, 0.01, 0.01)
+
+        assert result["unsupported"] is True
+        assert result["type"] == "pattern_rectangular_ex"
+        assert result["solid_edge_version"] == version
+        assert "Solid Edge 2021" in result["error"]
+        model.Patterns.AddByRectangular.assert_not_called()
+        model.Patterns.AddByRectangularEx.assert_not_called()
+        doc.RefPlanes.Item.assert_not_called()
+        bind.assert_not_called()
+
+    def test_unavailable_version_refuses_to_dispatch(self, feature_mgr, managers):
+        _, _, doc, _, model, _ = managers
+        doc.Application.Version = None
+
+        result = feature_mgr.create_pattern_rectangular_ex("Hole1", 3, 2, 0.01, 0.01)
+
+        assert "Cannot verify" in result["error"]
+        model.Patterns.AddByRectangular.assert_not_called()
+        model.Patterns.AddByRectangularEx.assert_not_called()
+
+    def test_legacy_constructor_uses_typed_receiver(self, feature_mgr, managers, monkeypatch):
+        _, _, doc, _, model, _ = managers
+        _setup_feature_lookup(doc, "Hole1")
+        del model.Patterns.AddByRectangularEx
+        typed = MagicMock()
+        bind = MagicMock(return_value=typed)
+        monkeypatch.setattr(gencache, "EnsureDispatch", bind)
+
+        result = feature_mgr.create_pattern_rectangular_ex("Hole1", 3, 2, 0.01, 0.02)
+
+        assert result["status"] == "created"
+        assert result["type"] == "pattern_rectangular_ex"
+        bind.assert_called_once_with(model.Patterns)
+        typed.AddByRectangular.assert_called_once()
+        assert typed.AddByRectangular.call_args.args == (
+            1, [doc.DesignEdgebarFeatures.Item(1)], doc.RefPlanes.Item.return_value,
+            3, 2, 0.01, 0.02, 0.0, 2, 0,
+        )
+        typed.AddByRectangularEx.assert_not_called()
+
+    def test_legacy_typed_binding_failure_never_invokes_untyped_constructor(self, feature_mgr, managers, monkeypatch):
+        _, _, doc, _, model, _ = managers
+        _setup_feature_lookup(doc, "Hole1")
+        del model.Patterns.AddByRectangularEx
+        monkeypatch.setattr(gencache, "EnsureDispatch", MagicMock(side_effect=TypeError("No typed receiver")))
+
+        result = feature_mgr.create_pattern_rectangular_ex("Hole1", 3, 2, 0.01, 0.01)
+
+        assert "error" in result
+        assert result["pattern_constructor"] == "AddByRectangular"
+        assert result["pattern_stage"] == "typed_binding"
+        model.Patterns.AddByRectangular.assert_not_called()
+
+    def test_legacy_invocation_failure_reports_constructor_and_does_not_retry(self, feature_mgr, managers, monkeypatch):
+        _, _, doc, _, model, _ = managers
+        _setup_feature_lookup(doc, "Hole1")
+        del model.Patterns.AddByRectangularEx
+        typed = MagicMock()
+        typed.AddByRectangular.side_effect = com_error(-2147467259, "E_FAIL", None, None)
+        monkeypatch.setattr(gencache, "EnsureDispatch", MagicMock(return_value=typed))
+
+        result = feature_mgr.create_pattern_rectangular_ex("Hole1", 3, 2, 0.01, 0.01)
+
+        assert result["hresult"] == "0x80004005"
+        assert result["pattern_constructor"] == "AddByRectangular"
+        assert result["pattern_stage"] == "invocation"
+        typed.AddByRectangular.assert_called_once()
+        model.Patterns.AddByRectangular.assert_not_called()
+
+    def test_extended_constructor_failure_does_not_retry_write(self, feature_mgr, managers):
+        _, _, doc, _, model, _ = managers
+        _setup_feature_lookup(doc, "Hole1")
+        model.Patterns.AddByRectangularEx.side_effect = RuntimeError("Pattern failed")
+
+        result = feature_mgr.create_pattern_rectangular_ex("Hole1", 3, 2, 0.01, 0.02)
+
+        assert "error" in result
+        model.Patterns.AddByRectangular.assert_not_called()
+
     def test_invalid_plane_index(self, feature_mgr, managers):
         _, _, doc, _, model, _ = managers
         _setup_feature_lookup(doc, "Hole1")
@@ -1874,3 +1965,22 @@ class TestDraftSide:
 
         assert "error" in result
         model.Drafts.Add.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("backend_name", "com_name"),
+    [("create_slot_multi_body", "AddMultiBody"), ("create_slot_sync_multi_body", "AddSyncMultiBody")],
+)
+def test_missing_slot_multi_body_does_not_change_feature_family(
+    feature_mgr, managers, backend_name, com_name
+):
+    _, sketch_mgr, _, _, model, _ = managers
+    delattr(model.Slots, com_name)
+
+    result = getattr(feature_mgr, backend_name)(0.005, 0.01)
+
+    assert result["unsupported"] is True
+    model.Slots.Add.assert_not_called()
+    model.Slots.AddEx.assert_not_called()
+    model.Slots.AddSync.assert_not_called()
+    sketch_mgr.clear_accumulated_profiles.assert_not_called()

@@ -10,7 +10,7 @@ import pythoncom
 from pydantic import BaseModel, Field
 from win32com.client import VARIANT, gencache
 from solidedge_mcp.managers import connection
-from solidedge_mcp.server import mcp
+from solidedge_mcp.server import mcp, startup_server
 from solidedge_mcp.tools._registry import register_tool
 from solidedge_mcp.backends.constants import GNTTypePropertyConstants as Geometry
 
@@ -122,7 +122,8 @@ def se_create_edge_chamfer(target_token: str, edges: list[EdgeSelection], setbac
 
 
 if __name__ == "__main__":
-    register_tool(mcp, se_identify_active_document, read_only=True)
-    register_tool(mcp, se_create_edge_round, destructive=True)
-    register_tool(mcp, se_create_edge_chamfer, destructive=True)
-    mcp.run()
+    server = startup_server(mcp)
+    register_tool(server, se_identify_active_document, read_only=True)
+    register_tool(server, se_create_edge_round, destructive=True)
+    register_tool(server, se_create_edge_chamfer, destructive=True)
+    server.run()

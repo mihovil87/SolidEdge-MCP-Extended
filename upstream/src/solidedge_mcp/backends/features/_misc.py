@@ -934,7 +934,7 @@ class MiscFeaturesMixin:
         rectangle_angle: float = 0.0,
     ) -> dict[str, Any]:
         """
-        Create a rectangular pattern using the extended AddByRectangularEx method.
+        Create a rectangular pattern using the available rectangular constructor.
 
         Full signature: AddByRectangularEx(NumberOfFeatures, FeatureArray,
         ReferencePlane, XDirectionCount, YDirectionCount, XDirectionSpacing,
@@ -955,6 +955,21 @@ class MiscFeaturesMixin:
         """
         try:
             doc = self.doc_manager.get_active_document()
+            version = doc.Application.Version
+            major = version.strip().partition(".")[0] if isinstance(version, str) else ""
+            if not major.isdecimal():
+                return {"error": "Cannot verify the Solid Edge version for rectangular pattern creation."}
+            if major == "221":
+                return {
+                    "error": (
+                        "Rectangular pattern creation through MCP is unsupported on Solid Edge 2021. "
+                        "Use the native Rectangular Pattern command in Solid Edge if needed."
+                    ),
+                    "unsupported": True,
+                    "type": "pattern_rectangular_ex",
+                    "solid_edge_version": version,
+                }
+
             models = doc.Models
             if models.Count == 0:
                 return {"error": "No base feature exists."}
@@ -974,13 +989,9 @@ class MiscFeaturesMixin:
             ref_plane = ref_planes.Item(plane_index)
 
             patterns = model.Patterns
-            # A plain sequence, not a VARIANT: Patterns.AddByRectangularEx
-            # rejects VARIANT(VT_ARRAY | VT_DISPATCH, ...) with "Objects for
-            # SAFEARRAYS must be sequences", verified against Solid Edge 2026.
-            feature_arr = [target_feature]
-            pattern = patterns.AddByRectangularEx(
+            arguments = (
                 1,
-                feature_arr,
+                [target_feature],
                 ref_plane,
                 x_count,
                 y_count,
@@ -989,8 +1000,36 @@ class MiscFeaturesMixin:
                 math.radians(rectangle_angle),
                 PatternOffsetTypeConstants.sePatternFixedOffset,
                 0,
-                PatternTypeConstants.seSmartPattern,
             )
+            extended = getattr(patterns, "AddByRectangularEx", None)
+            if extended is None:
+                from win32com.client import gencache
+
+                # Bind the SE2021 signature before writing. MakePy uses the
+                # declared SAFEARRAY(VT_DISPATCH) for the plain feature list.
+                constructor_name = "AddByRectangular"
+                try:
+                    constructor = gencache.EnsureDispatch(patterns).AddByRectangular
+                except Exception as exc:
+                    return error_result(
+                        exc, pattern_constructor=constructor_name, pattern_stage="typed_binding"
+                    )
+            else:
+                constructor_name = "AddByRectangularEx"
+                constructor = extended
+                arguments += (PatternTypeConstants.seSmartPattern,)
+
+            _logger.info(
+                "Dispatching Patterns.%s with seed=%r, plane=%d, grid=%dx%d, spacing=(%g, %g) m, angle=%g deg",
+                constructor_name, feature_name, plane_index, x_count, y_count,
+                x_spacing, y_spacing, rectangle_angle,
+            )
+            try:
+                pattern = constructor(*arguments)
+            except Exception as exc:
+                return error_result(
+                    exc, pattern_constructor=constructor_name, pattern_stage="invocation"
+                )
 
             return {
                 "status": "created",

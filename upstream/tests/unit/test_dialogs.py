@@ -1,38 +1,21 @@
-"""backends/dialogs.py: the scoped dismisser clicks only the dialog it was told about."""
-
-from __future__ import annotations
-
-import time
+"""Offline tests for process-scoped dialog inspection."""
 
 from solidedge_mcp.backends import dialogs
 
 
-def _run(monkeypatch, windows, prefix):
-    clicked: list[int] = []
-    monkeypatch.setattr(dialogs, "_visible_dialogs", lambda: windows)
-    monkeypatch.setattr(dialogs, "_click_ok", lambda hwnd: clicked.append(hwnd) or True)
-    monkeypatch.setattr(dialogs, "_user32", lambda: object())
-    with dialogs.dismiss_informational_dialog(prefix, poll_seconds=0.01) as d:
-        time.sleep(0.08)
-    return clicked, d
+def test_reports_dialogs_owned_by_connected_process(monkeypatch):
+    def enumerate_windows(pid):
+        assert pid == 42
+        return [(7, "Solid Edge"), (8, "Stale window")]
+
+    monkeypatch.setattr(dialogs, "_visible_dialogs", enumerate_windows)
+    monkeypatch.setattr(dialogs, "_window_process_id", {7: 42, 8: 55}.get)
+    monkeypatch.setattr(dialogs, "_dialog_children", lambda hwnd: (["Warning"], [(9, "OK")]))
+    assert dialogs.open_dialogs(42) == [
+        {"hwnd": 7, "title": "Solid Edge", "text": ["Warning"], "buttons": ["OK"], "process_id": 42}
+    ]
 
 
-def test_the_named_dialog_is_clicked_and_counted(monkeypatch):
-    windows = [(7, "Solid Edge", ["OK", "The Segments group of commands are replaced ..."])]
-    clicked, d = _run(monkeypatch, windows, "The Segments group of commands")
-    assert 7 in clicked
-    assert d.dismissed >= 1
-
-
-def test_other_dialogs_are_left_alone(monkeypatch):
-    windows = [(8, "Solid Edge", ["OK", "This file exists. Do you want to overwrite it?"])]
-    clicked, d = _run(monkeypatch, windows, "The Segments group of commands")
-    assert clicked == []
-    assert d.dismissed == 0
-
-
-def test_without_user32_it_is_inert(monkeypatch):
+def test_without_user32_returns_no_dialogs(monkeypatch):
     monkeypatch.setattr(dialogs, "_user32", lambda: None)
-    with dialogs.dismiss_informational_dialog("x") as d:
-        pass
-    assert d.dismissed == 0
+    assert dialogs.open_dialogs(42) == []

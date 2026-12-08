@@ -10,6 +10,7 @@ import contextlib
 from unittest.mock import MagicMock, patch
 
 import pytest
+import pythoncom
 
 from solidedge_mcp.backends.constants import DocumentTypeConstants
 
@@ -80,9 +81,17 @@ def doc_mgr():
 class TestCreateDraftDocument:
     def test_success(self, doc_mgr):
         dm, app = doc_mgr
-        draft_doc = MagicMock()
-        draft_doc.Name = "Draft1.dft"
-        app.Documents.Add.return_value = draft_doc
+        draft_doc = MagicMock(Name="Draft1.dft", FullName="", Type=2)
+        draft_doc._oleobj_ = pythoncom.CreateStreamOnHGlobal()
+        app.Documents.Count = 0
+
+        def add(*args):
+            app.Documents.Count = 1
+            app.Documents.Item.return_value = draft_doc
+            app.ActiveDocument = draft_doc
+            return draft_doc
+
+        app.Documents.Add.side_effect = add
 
         result = dm.create_draft()
         assert result["status"] == "created"
@@ -91,15 +100,25 @@ class TestCreateDraftDocument:
     def test_with_a_template_that_exists(self, doc_mgr, tmp_path):
         dm, app = doc_mgr
         template = tmp_path / "a3.dft"
-        template.write_bytes(b"")
-        draft_doc = MagicMock()
-        draft_doc.Name = "Draft1.dft"
-        app.Documents.Add.return_value = draft_doc
+        template.write_bytes(bytes.fromhex("D0 CF 11 E0 A1 B1 1A E1"))
+        draft_doc = MagicMock(Name="Draft1.dft", FullName="", Type=2)
+        draft_doc._oleobj_ = pythoncom.CreateStreamOnHGlobal()
+        app.Documents.Count = 0
+
+        def add(*args):
+            app.Documents.Count = 1
+            app.Documents.Item.return_value = draft_doc
+            app.ActiveDocument = draft_doc
+            return draft_doc
+
+        app.Documents.Add.side_effect = add
 
         result = dm.create_draft(str(template))
 
         assert result["status"] == "created"
-        app.Documents.Add.assert_called_once_with(str(template))
+        app.Documents.Add.assert_called_once_with(
+            "SolidEdge.DraftDocument", str(template.resolve())
+        )
 
     def test_a_template_that_does_not_exist_is_refused_not_ignored(self, doc_mgr):
         """This used to fall through silently to the default draft, so a

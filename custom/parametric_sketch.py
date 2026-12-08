@@ -155,6 +155,10 @@ def se_get_sketch_geometry(profile_set_index: int = 0, protrusion_index: int = 0
                            model_index: int = 1) -> dict:
     """Inspect rectangle lines and points in local sketch metres. Select the active profile, a 1-based profile set, or a 1-based protrusion."""
     _, profile = inspect_profile(profile_set_index, protrusion_index, model_index)
+    return read_profile_geometry(profile)
+
+
+def read_profile_geometry(profile):
     lines = []
     for index, obj in enumerate(items(profile.Lines2d), 1):
         line = gencache.EnsureDispatch(obj)
@@ -185,6 +189,10 @@ def se_get_sketch_constraints(profile_set_index: int = 0, protrusion_index: int 
                               model_index: int = 1) -> dict:
     """Read native geometric relations and driving dimensions of the selected rectangle profile."""
     doc, profile = inspect_profile(profile_set_index, protrusion_index, model_index)
+    return read_profile_constraints(doc, profile)
+
+
+def read_profile_constraints(doc, profile):
     elements = [(identity(obj), kind, index)
                 for kind, collection in (("line", profile.Lines2d), ("point", profile.Points2d))
                 for index, obj in enumerate(items(collection), 1)]

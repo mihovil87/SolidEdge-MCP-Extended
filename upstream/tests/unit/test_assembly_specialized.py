@@ -285,38 +285,19 @@ class TestStructuralFrames:
     """A frame runs along Line3D objects from draw_3d_line (verified on SE 2026)."""
 
     @staticmethod
-    def _ready(am, doc, tmp_path, monkeypatch, n_lines=2):
+    def _ready(am, doc, tmp_path, n_lines=2):
         part = tmp_path / "beam.par"
         part.write_bytes(b"x")
         lines = [MagicMock(name=f"line{i}") for i in range(n_lines)]
         am.sketch_manager = MagicMock(lines_3d=lines)
         doc.StructuralFrames.Count = 1
-        seen = {"prefix": None}
+        return part, lines
 
-        class _Dismisser:
-            dismissed = 0
-
-            def __init__(self, prefix, **_):
-                seen["prefix"] = prefix
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return None
-
-        monkeypatch.setattr(
-            "solidedge_mcp.backends.assembly._specialized.dismiss_informational_dialog", _Dismisser
-        )
-        return part, lines, seen
-
-    def test_adds_along_the_named_lines_with_the_dialog_watched(
-        self, asm_mgr, tmp_path, monkeypatch
-    ):
+    def test_adds_along_the_named_lines(self, asm_mgr, tmp_path):
         import pythoncom
 
         am, doc = asm_mgr
-        part, lines, seen = self._ready(am, doc, tmp_path, monkeypatch)
+        part, lines = self._ready(am, doc, tmp_path)
 
         result = am.add_structural_frame(str(part), [0, 1])
 
@@ -325,18 +306,18 @@ class TestStructuralFrames:
         args = doc.StructuralFrames.Add.call_args.args
         assert args[:3] == (str(part), 2, lines)
         assert all(a.varianttype == pythoncom.VT_EMPTY for a in args[3:])
-        assert seen["prefix"] == "The Segments group of commands"
+        assert result["dialog_dismissed"] is False
 
-    def test_a_bad_index_or_no_lines_is_refused(self, asm_mgr, tmp_path, monkeypatch):
+    def test_a_bad_index_or_no_lines_is_refused(self, asm_mgr, tmp_path):
         am, doc = asm_mgr
-        part, _, _ = self._ready(am, doc, tmp_path, monkeypatch)
+        part, _ = self._ready(am, doc, tmp_path)
         assert "Invalid path index" in am.add_structural_frame(str(part), [5])["error"]
         assert "none were given" in am.add_structural_frame(str(part), [])["error"]
         doc.StructuralFrames.Add.assert_not_called()
 
-    def test_by_orientation_builds_the_same_way(self, asm_mgr, tmp_path, monkeypatch):
+    def test_by_orientation_builds_the_same_way(self, asm_mgr, tmp_path):
         am, doc = asm_mgr
-        part, lines, seen = self._ready(am, doc, tmp_path, monkeypatch, n_lines=1)
+        part, lines = self._ready(am, doc, tmp_path, n_lines=1)
 
         result = am.add_structural_frame_by_orientation(str(part), "Base", [0])
 
@@ -344,7 +325,7 @@ class TestStructuralFrames:
         args = doc.StructuralFrames.AddByOrientation.call_args.args
         assert args[:4] == (str(part), "Base", 1, lines)
         assert len(args) == 8
-        assert seen["prefix"] == "The Segments group of commands"
+        assert result["dialog_dismissed"] is False
 
 
 class TestAddSplice:

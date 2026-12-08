@@ -4,6 +4,7 @@ Base class for FeatureManager providing constructor and shared helpers.
 
 import contextlib
 import functools
+from collections import Counter
 from collections.abc import Callable
 from typing import Any, Concatenate, ParamSpec, Protocol
 
@@ -87,6 +88,7 @@ def verifies_geometry(fn: _Creator[_P]) -> _Creator[_P]:
     @functools.wraps(fn)
     def wrapper(self: Any, /, *args: _P.args, **kwargs: _P.kwargs) -> dict[str, Any]:
         before = self._geometry_snapshot()
+        tree_before = self._feature_names()
         result = fn(self, *args, **kwargs)
         if not (isinstance(result, dict) and "error" not in result):
             return result
@@ -97,16 +99,25 @@ def verifies_geometry(fn: _Creator[_P]) -> _Creator[_P]:
                 f"(models {before[0]}->{after[0]}, faces {before[1]}->{after[1]}); "
                 f"reporting as a no-geometry error."
             )
+            tree_after = self._feature_names()
+            candidates = (
+                list((Counter(tree_after) - Counter(tree_before)).elements())
+                if tree_before is not None and tree_after is not None
+                else None
+            )
             return {
                 "error": (
                     f"{fn.__name__} reported success but created no geometry: the "
-                    f"body's face count and volume did not change. {_why_nothing(fn.__name__)}"
+                    f"body's face count and volume did not change. "
+                    f"{_why_nothing(fn.__name__)}"
                 ),
                 "attempted": result.get("type"),
                 "models_before": before[0],
                 "models_after": after[0],
                 "faces_before": before[1],
                 "faces_after": after[1],
+                "cleanup_candidates": candidates,
+                "removed_features": [],
             }
         return result
 
@@ -439,6 +450,22 @@ class FeatureManagerBase:
             faces = self._total_face_count(doc, models)
             volume = self._total_volume(doc, models)
         return (models, faces, volume)
+
+    def _feature_names(self) -> list[str] | None:
+        """Names in the feature tree, in order; None when it cannot be read.
+
+        This inventory is advisory and never used to delete a feature.
+        """
+        try:
+            doc = self.doc_manager.get_active_document(allow_cached=False)
+            if type(doc).__module__.startswith("unittest.mock"):
+                return None
+            names = [entry.get("name") for entry in self._enumerate_features(doc)]
+        except Exception:
+            return None
+        if not all(isinstance(name, str) for name in names):
+            return None
+        return names
 
     @staticmethod
     def _total_face_count(doc: Any, models_count: int) -> int | None:

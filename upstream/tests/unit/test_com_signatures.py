@@ -139,3 +139,39 @@ def test_a_correct_call_on_an_inferred_receiver_passes(audit):
     visitor.visit(ast.parse(source))
 
     assert visitor.checker.findings == []
+
+
+def test_optional_method_uses_the_declared_receiver_signature(audit):
+    import ast
+
+    iface_methods, any_windows, data = audit.load_typelibs()
+    receivers = audit.load_receivers()
+    typelib = receivers.TypeLib(data)
+    visitor_cls = audit.build_inferring_visitor(receivers, typelib, iface_methods, any_windows)
+    visitor = visitor_cls(REPO_ROOT / "x.py", typelib)
+    visitor.visit(ast.parse(
+        "def f(self):\n"
+        "    doc = self.doc_manager.get_active_document()\n"
+        "    occurrence = doc.Occurrences.Item(1)\n"
+        "    replace = optional_com_method(occurrence, 'Replace')\n"
+        "    replace('file.par')\n"
+    ))
+    assert [(f[1], f[2], f[3]) for f in visitor.checker.findings] == [
+        ("Occurrence", "Replace", 1)
+    ]
+
+
+def test_known_receiver_missing_member_is_not_a_loose_signature_finding(audit):
+    import ast
+
+    iface_methods, any_windows, _ = audit.load_typelibs()
+    checker = audit.CallVisitor(REPO_ROOT / "x.py", iface_methods, any_windows)
+    checker.visit(ast.parse(
+        "def f(doc):\n"
+        "    occurrence = doc.Occurrence\n"
+        "    occurrence.AddFiniteMulti(1)\n"
+        "    unresolved.AddFiniteMulti(1)\n"
+    ))
+    assert [(f[1], f[2], f[5]) for f in checker.findings] == [
+        ("?", "AddFiniteMulti", False)
+    ]

@@ -13,6 +13,8 @@ import pathlib
 
 import pytest
 
+from ._se2021_conformance import dump_release
+
 from solidedge_mcp.backends.constants import FEATURE_TYPE_NAMES
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -40,6 +42,10 @@ class TestTableMatchesTheTypeLibrary:
     @needs_dump
     def test_no_invented_values(self, enum_values):
         extra = sorted(set(FEATURE_TYPE_NAMES) - set(enum_values.values()))
+        if dump_release(DUMP) == "2021":
+            assert extra == [-313264769, -48339624]
+            assert [FEATURE_TYPE_NAMES[value] for value in extra] == ["relief patch", "tab and slot"]
+            return
         assert not extra, f"table names values no enum has: {extra[:8]}"
 
     @needs_dump

@@ -235,12 +235,15 @@ class TestConvertByFilePath:
 
 
 class TestGetDefaultTemplatePath:
-    def test_success(self, conn):
-        conn.application.GetDefaultTemplatePath.return_value = "C:/templates/part.par"
+    def test_success(self, conn, tmp_path):
+        template = tmp_path / "part.par"
+        template.write_bytes(b"fixture")
+        returned_path = template.as_posix()
+        conn.application.GetDefaultTemplatePath.return_value = returned_path
         result = conn.get_default_template_path(1)
         assert result["status"] == "success"
         assert result["doc_type"] == 1
-        assert result["template_path"] == "C:/templates/part.par"
+        assert result["template_path"] == returned_path
         conn.application.GetDefaultTemplatePath.assert_called_once_with(1)
 
     def test_not_connected(self):
@@ -249,9 +252,9 @@ class TestGetDefaultTemplatePath:
         assert "error" in result
 
     def test_com_error(self, conn):
-        conn.application.GetDefaultTemplatePath.side_effect = Exception("Invalid type")
-        result = conn.get_default_template_path(99)
-        assert "error" in result
+        conn.application.GetDefaultTemplatePath.side_effect = Exception("Unavailable getter")
+        result = conn.get_default_template_path(1)
+        assert result["reason"] == "default_lookup_failed"
 
 
 # ============================================================================
@@ -366,3 +369,15 @@ class TestRunMacro:
         conn.application.RunMacro.side_effect = Exception("Macro not found")
         result = conn.run_macro("C:/macros/nonexistent.bas")
         assert "error" in result
+
+
+def test_active_command_missing_is_distinct_from_no_active_command():
+    from types import SimpleNamespace
+
+    conn = SolidEdgeConnection()
+    conn._get_app = lambda: SimpleNamespace()
+
+    result = conn.get_active_command()
+
+    assert result["unsupported"] is True
+    assert "has_active_command" not in result

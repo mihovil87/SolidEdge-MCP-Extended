@@ -7,7 +7,7 @@ from win32com.client import VARIANT
 
 from solidedge_mcp.backends.errors import error_result
 
-from ..comutil import com_get, profile_origin
+from ..comutil import com_get, optional_com_method, profile_origin
 from ..constants import (
     AxisEndConstants,
     DirectionConstants,
@@ -92,9 +92,14 @@ class CutoutMixin:
         Uses model.ExtrudedCutouts.AddFiniteMulti(NumProfiles, ProfileArray, PlaneSide, Depth).
         Requires an existing base feature and a closed sketch profile.
 
+        'Symmetric' passes PlaneSide igSymmetric: the cut is centred on the
+        sketch plane and ``distance`` is its TOTAL depth (verified on Solid
+        Edge 2026: 20 mm removed 10 mm on each side). igBoth, the value a
+        through-all cut needs, is a silent no-op here.
+
         Args:
-            distance: Cutout depth in meters
-            direction: 'Normal' or 'Reverse'
+            distance: Cutout depth in meters (total depth for 'Symmetric')
+            direction: 'Normal', 'Reverse' or 'Symmetric'
 
         Returns:
             Dict with status and cutout info
@@ -115,6 +120,7 @@ class CutoutMixin:
             direction_map = {
                 "Normal": DirectionConstants.igRight,
                 "Reverse": DirectionConstants.igLeft,
+                "Symmetric": DirectionConstants.igSymmetric,
             }
             dir_const = direction_map.get(direction, DirectionConstants.igRight)
 
@@ -139,8 +145,13 @@ class CutoutMixin:
         Uses model.ExtrudedCutouts.AddThroughAllMulti(NumProfiles, ProfileArray, PlaneSide).
         Requires an existing base feature and a closed sketch profile.
 
+        'Normal' and 'Reverse' cut through everything on ONE side of the sketch
+        plane. 'Symmetric' passes PlaneSide igBoth and cuts through both sides
+        (verified on Solid Edge 2026). igSymmetric, the value a finite cut
+        needs, is a silent no-op here.
+
         Args:
-            direction: 'Normal' or 'Reverse'
+            direction: 'Normal', 'Reverse' or 'Symmetric'
 
         Returns:
             Dict with status and cutout info
@@ -161,6 +172,7 @@ class CutoutMixin:
             direction_map = {
                 "Normal": DirectionConstants.igRight,
                 "Reverse": DirectionConstants.igLeft,
+                "Symmetric": DirectionConstants.igBoth,
             }
             dir_const = direction_map.get(direction, DirectionConstants.igRight)
 
@@ -1041,13 +1053,8 @@ class CutoutMixin:
         """
         Create a swept cutout that supports multi-body operations.
 
-        Type library: SweptCutouts.AddMultiBody(NumCurves, TraceCurves,
-        TraceCurveTypes, NumSections, CrossSections, CrossSectionTypes, Origins,
-        SegmentMaps, MaterialSide, StartExtentType, StartExtentDistance,
-        StartSurfaceOrRefPlane, EndExtentType, EndExtentDistance,
-        EndSurfaceOrRefPlane, NumberOfBodies, BodyArray) -- seventeen required
-        arguments; it is SweptCutouts.Add plus the trailing body list, which was
-        previously missing.
+        This route needs the explicit body-array overload. The SE2021
+        SweptCutouts.Add signature has no body-array argument.
 
         Args:
             path_profile_index: Index of the path profile in accumulated profiles
@@ -1065,6 +1072,13 @@ class CutoutMixin:
 
             model = models.Item(1)
 
+            swept_cutouts = model.SweptCutouts
+            add_multi_body = optional_com_method(swept_cutouts, "AddMultiBody")
+            if add_multi_body is None:
+                return {
+                    "error": "SweptCutouts.AddMultiBody is unavailable on this Solid Edge interface.",
+                    "unsupported": True,
+                }
             all_profiles = self.sketch_manager.get_accumulated_profiles()
 
             if len(all_profiles) < 2:
@@ -1098,8 +1112,7 @@ class CutoutMixin:
 
             body_arr = [model.Body]
 
-            swept_cutouts = model.SweptCutouts
-            swept_cutouts.AddMultiBody(
+            add_multi_body(
                 1,  # NumCurves
                 v_paths,  # TraceCurves
                 v_path_types,  # TraceCurveTypes

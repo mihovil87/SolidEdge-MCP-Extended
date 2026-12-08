@@ -2,24 +2,24 @@
 
 **AI-assisted native CAD automation for Siemens Solid Edge**
 
-[![Release](https://img.shields.io/badge/release-v0.1.2%20prerelease-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.2)
+[![Release](https://img.shields.io/badge/release-v0.1.4-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.4)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](#requirements)
 [![Validation](https://img.shields.io/badge/live%20validation-Solid%20Edge%202021-blue)](docs/validation.md)
 
 SolidEdge-MCP-Extended is a local Model Context Protocol (MCP) server that lets compatible AI clients work with a licensed installation of Siemens Solid Edge. The goal is to create **native, editable, parametrically controlled CAD models**, not just static geometry.
 
-This independent project builds on [Tyler Wagler's SolidEdge-MCP](https://github.com/tylerwagler/SolidEdge-MCP). It combines his 119 registered tools with six additive tools for native Ordered part workflows, exercised in a live Solid Edge 2021 environment. The original implementation is vendored at revision `49384d030c087c643ca3332eb2134bffe393e84c`; attribution and license details are in [NOTICE](NOTICE.md).
+This independent project builds on [Tyler Wagler's SolidEdge-MCP](https://github.com/tylerwagler/SolidEdge-MCP). v0.1.4 registers 123 core tools and eleven custom tools. Selected native Ordered Part workflows were verified on Solid Edge 2021. The original implementation is vendored at revision `49384d030c087c643ca3332eb2134bffe393e84c`; attribution and license details are in [NOTICE](NOTICE.md).
 
-> **Development preview.** The 125-tool count is the registered interface, not a claim that every tool works on every Solid Edge release. This is not a security-certified product or a Siemens-endorsed project.
+> **Development preview.** Per-tool compatibility varies by Solid Edge release. This is not a security-certified product or a Siemens-endorsed project.
 
-[v0.1.2 release](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.2) · [Source ZIP](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.1.2/SolidEdge-MCP-Extended-v0.1.2.zip) · [SHA-256](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.1.2/SolidEdge-MCP-Extended-v0.1.2.zip.sha256) · [Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
+[v0.1.4 release](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.4) · [Source ZIP](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.1.4/SolidEdge-MCP-Extended-v0.1.4.zip) · [SHA-256](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.1.4/SolidEdge-MCP-Extended-v0.1.4.zip.sha256) · [Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
 
 ## What is extended?
 
 | Workflow | Inherited baseline | v0.1.0 extension |
 | --- | --- | --- |
-| Connection, documents, modelling, measurements and exports | 119 registered tools, including unsupported cases | Reuses the same server and COM worker |
+| Connection, documents, modelling, measurements and exports | 123 core tool registrations | Reuses the same server and COM worker |
 | Document targeting | Existing document queries | Live COM identity and a session-local target token for custom writes |
 | Rounds and chamfers | Existing face/all-edge workflows | Selected-edge Ordered round and external equal-setback chamfer, with geometry verification |
 | Rectangular sketches | Basic rectangle and geometric constraints | Centred native rectangle with two named driving dimensions |
@@ -67,6 +67,8 @@ The server uses the local Solid Edge COM API; a running, licensed installation i
 
 ## Compatibility and evidence
 
+On SE2021, v0.1.4 excludes MCP rectangular feature pattern creation. The tool returns a structured unsupported result before native feature creation. Live evidence covers selected workflows and argument variants. [Known limitations](docs/known-limitations.md) ? [v0.1.4 release notes](docs/releases/v0.1.4.md)
+
 | Environment | Evidence |
 | --- | --- |
 | Solid Edge 2021 Community Edition, build 221.00.00.114 | v0.1.2 validated STEP AP242 and AP214 Part workflows. v0.1.1 verified attach-only connection, and v0.1.0 exercised the six custom tools in live Ordered workflows. |
@@ -87,7 +89,7 @@ On the generic AP242 fixture, Solid Edge's reported bounding box extended 0.0025
 - A locally installed, licensed copy of Solid Edge for live CAD operations. Community Edition is a licensed validation target and its non-commercial terms apply. A separate commercial-license probe is unnecessary for connection preflight. Compatibility evidence is specific to the tested build and operations.
 - Run the MCP server and Solid Edge in the same interactive Windows user session at compatible integrity levels. Use the validated 64-bit interpreter and pinned dependencies. A regular shell or sandbox can have a different identity, session, integrity level or interpreter even on the same machine.
 - An MCP client offering local stdio server registration.
-- Git for a checkout, or the source archive from the [release page](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.2).
+- Git for a checkout, or the source archive from the [release page](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.4).
 
 Python packages are installed separately. Solid Edge and Siemens COM type libraries are supplied by the user's installation. Do not run the server with administrator privileges merely to automate CAD.
 
@@ -102,7 +104,7 @@ Open PowerShell in a directory where you want the checkout:
 ```powershell
 git clone https://github.com/mihovil87/SolidEdge-MCP-Extended.git
 cd SolidEdge-MCP-Extended
-git checkout --detach v0.1.2
+git checkout --detach v0.1.4
 ```
 
 For an archive installation, download the source ZIP and its checksum sidecar to the same directory. Verify and extract them in PowerShell.
@@ -134,7 +136,7 @@ The version-pinned requirements include runtime and test dependencies. For offli
 
 Use the [Codex TOML example](examples/codex-config.toml) or [MCP client JSON example](examples/mcp-config.json). Replace the sample path in all three places with your checkout's absolute path. Merge the example into your client's existing configuration; review the client's tool approval and process permissions before starting the server. Do not disable approvals for convenience.
 
-The stdio entry point is `custom/parametric_server.py`. Restart or reconnect the client. The expected registered tool count is **125**.
+The stdio entry point is `custom/parametric_server.py`. The v0.1.4 entry point registers **134 tools**. For supervised native sketch checks, see [Validate a standalone sketch](docs/tools.md#validate-a-standalone-sketch).
 
 ### 4. Connect and inspect
 

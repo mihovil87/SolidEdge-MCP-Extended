@@ -10,7 +10,6 @@ from win32com.client import VARIANT
 from solidedge_mcp.backends.errors import error_result
 
 from ..comutil import com_get
-from ..dialogs import dismiss_informational_dialog
 from ..features._base import verifies_collection_growth
 from ..logging import get_logger
 
@@ -335,7 +334,7 @@ class SpecializedMixin:
         and two lines (StructuralFrames.Count grows, an occurrence appears).
         The first frame in a session raises an informational "Segments group
         ... 3D Draw" dialog that blocks the call until OK is clicked, so that
-        one dialog is dismissed while the call runs; see backends/dialogs.py.
+        the operator must answer it in Solid Edge.
 
         Args:
             part_filename: The frame cross-section part file (must exist).
@@ -369,15 +368,14 @@ class SpecializedMixin:
                 }
             path = [lines[i] for i in path_indices]
             empty = VARIANT(pythoncom.VT_EMPTY, None)
-            with dismiss_informational_dialog("The Segments group of commands") as dialog:
-                doc.StructuralFrames.Add(part_filename, len(path), path, empty, empty, empty)
+            doc.StructuralFrames.Add(part_filename, len(path), path, empty, empty, empty)
             return {
                 "status": "created",
                 "type": "structural_frame",
                 "part_filename": part_filename,
                 "path_indices": path_indices,
                 "frames": com_get(doc.StructuralFrames, "Count"),
-                "dialog_dismissed": dialog.dismissed,
+                "dialog_dismissed": False,
             }
         except Exception as e:
             return error_result(e)
@@ -430,12 +428,11 @@ class SpecializedMixin:
             #   NumPaths, Path, PreferredOrientationPlane, GlobalEndConditions,
             #   GlobalEndConditionValue, AutoPosition). Verified on Solid Edge 2026
             # with an empty coordinate-system name; the same informational dialog
-            # as Add is dismissed while it runs.
+            # as Add requires an operator response.
             empty = VARIANT(pythoncom.VT_EMPTY, None)
-            with dismiss_informational_dialog("The Segments group of commands") as dialog:
-                doc.StructuralFrames.AddByOrientation(
-                    part_filename, coord_system_name, len(path), path, empty, empty, empty, empty
-                )
+            doc.StructuralFrames.AddByOrientation(
+                part_filename, coord_system_name, len(path), path, empty, empty, empty, empty
+            )
             return {
                 "status": "created",
                 "type": "structural_frame_by_orientation",
@@ -443,7 +440,7 @@ class SpecializedMixin:
                 "coord_system_name": coord_system_name,
                 "path_indices": path_indices,
                 "frames": com_get(doc.StructuralFrames, "Count"),
-                "dialog_dismissed": dialog.dismissed,
+                "dialog_dismissed": False,
             }
         except Exception as e:
             return error_result(e)

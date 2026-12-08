@@ -6,7 +6,7 @@ from typing import Any
 
 from solidedge_mcp.backends.errors import error_result
 
-from ..constants import FaceQueryConstants
+from ..constants import AssemblyRelationConstants, FaceQueryConstants
 from ..features._base import verifies_collection_growth
 from ..logging import get_logger
 from ._base import com_get
@@ -283,6 +283,7 @@ class RelationsMixin:
 
             type_names = {
                 0: "Ground",
+                AssemblyRelationConstants.igGroundRelation3d: "Ground",
                 1: "Axial",
                 2: "Planar",
                 3: "Connect",

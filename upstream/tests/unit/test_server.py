@@ -11,6 +11,7 @@ from fastmcp import Client
 
 from solidedge_mcp import server as server_module
 from solidedge_mcp.server import create_server
+from solidedge_mcp.tools.template_management import _ManagementTool
 
 EXPECTED_TAGS = {
     "app",
@@ -66,14 +67,22 @@ class TestRegistration:
 
     def test_tools_run_on_com_thread(self, mcp):
         tools = _run(mcp.get_tools())
+        management = {"inspect_templates", "update_template_preference"}
+        assert {name for name, tool in tools.items() if isinstance(tool, _ManagementTool)} == (
+            management
+        )
         for tool in tools.values():
+            if tool.name in management:
+                # The management tests assert off-worker file and preview behavior.
+                continue
             fn = tool.fn
             assert getattr(fn, "__wrapped__", None) is not None, tool.name
 
     def test_resources_and_guides(self, mcp):
         resources = _run(mcp.get_resources())
         templates = _run(mcp.get_resource_templates())
-        assert len(resources) + len(templates) == 55  # 53 data + 2 guides
+        assert len(resources) + len(templates) == 56  # 54 data + 2 guides
+        assert "solidedge://templates/preferences" in resources
         assert "solidedge://guide/workflows" in resources
         assert "solidedge://guide/conventions" in resources
         for uri, res in resources.items():

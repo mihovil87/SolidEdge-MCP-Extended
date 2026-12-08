@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.1.4
+
+- Promote the accepted v0.1.4rc3 implementation with stable metadata and scoped Solid Edge 2021 release documentation.
+- Include the verified SE2021 rectangular pattern rejection and the tested Ground relation label correction.
+
+## 0.1.4rc3
+
+- Reject MCP rectangular pattern creation on Solid Edge 2021 before any native constructor call. Preserve existing behavior on other versions and the 134-tool manifest.
+- Document the SE2021 support exclusion, the unresolved v0.2 pattern defect, and the scoped validation record.
+
+## 0.1.4rc2
+
+- Bind the legacy SE2021 rectangular pattern constructor to its typed COM interface. Record the constructor and failure stage without retrying a native write. Live acceptance of the correction is pending.
+- Report the native Ground relation type as Ground in Assembly relation list and detail readbacks.
+
+## 0.1.4a6
+
+- Add opt-in native Ordered Sketch creation and explicit Sketch-owned profile inspection, rebinding and length dimensions.
+- Add guarded construction-line creation, a single fixed origin datum and native keypoint coincidence for positioning.
+- Prepare offline-qualified supervised native standalone Sketch test validation. Standalone sketch persistence and centred solid regeneration await live acceptance.
+
+## 0.1.4a5
+
+- Add guarded rebinding to an existing native Ordered Part profile without adding sketches, validating closure or modifying geometry.
+- Preserve queued profile identity on repeated selection. Native editability remains a separate supervised check.
+- Record the SE2021 Save As persistence failure for the unattached unconsumed ProfileSets test profile.
+
+## 0.1.4a4
+
+- Add `sketch_dimension` for inspection and guarded native driving length dimensions on an existing Ordered Part profile.
+- Verify added COM identity, line attachment, driving status and native variable association. Report partial mutations without deleting or recreating a dimension.
+- Document Part4 preservation and the supervised dimension and regeneration procedure. Live acceptance is pending.
+
+## 0.1.4a3
+
+- Classify SE2021 COM declarations and guard release-dependent methods before invocation.
+- Record the supervised live validation matrix.
+
+## 0.1.4a2
+
+- Add the legacy rectangular pattern binding and correctly label extracted type libraries.
+- Record the SE2021 COM compatibility and native Hole audit.
+
+## 0.1.4a1
+
+- Consolidate the Tyler and ZachyLee source changes for offline development validation.
+
+## v0.1.3 - Document Creation Compatibility
+
+Development candidate. Supervised native creation validation is complete on Solid Edge 2021 build 221.00.00.114. Stable promotion remains pending.
+
+- Pass the document ProgID and explicit template as separate arguments for native Part, Assembly, Sheet Metal and Draft creation. Retain the ProgID-only default path.
+- Preflight explicit templates, verify the returned document and inventory growth, and report creation and readback failures with available HRESULTs. A partial result leaves the document in place for inspection.
+- Verify that the returned, listed, and active documents share one new COM identity and that all pre-existing document identities are preserved.
+- Treat the compound-storage header as lightweight preflight. Solid Edge validates the native template format.
+- Retain the existing weldment restrictions and template-aware STEP import behavior.
+
 ## v0.1.2 - Template-Aware CAD Import
 
 Development prerelease.

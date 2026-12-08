@@ -6,17 +6,70 @@ Handles creating, opening, saving, and closing documents.
 
 import contextlib
 import os
+from pathlib import Path
 from typing import Any
 
-from solidedge_mcp.backends.errors import error_result
+import pythoncom
+
+from solidedge_mcp.backends.errors import com_hresult, error_result, raw_com_hresult
 
 from .comutil import com_get
 from .constants import DocumentTypeConstants
 from .features._base import verifies_collection_growth
 from .logging import get_logger
-from .validation import guard_overwrite
+from .preference_startup import preference_provider_for_call
+from .template_resolver import (
+    PreferenceProvider, TemplateResolutionError, TemplateSelection, resolve_template,
+)
+from .templates import TARGETS
+from .validation import guard_overwrite, validate_path
 
 _logger = get_logger(__name__)
+
+
+def _creation_failure(
+    stage: str, reason: str, message: str, *, attempted: bool = False,
+    exc: Exception | None = None, **evidence: Any,
+) -> dict[str, Any]:
+    result = {
+        "status": "partial" if attempted else "error",
+        "stage": stage,
+        "reason": reason,
+        "error": message,
+        "creation_attempted": attempted,
+        "document_may_exist": attempted,
+        **evidence,
+    }
+    if exc is not None:
+        outer = raw_com_hresult(exc)
+        effective = com_hresult(exc)
+        if outer is not None:
+            result["hresult"] = f"0x{outer:08X}"
+        if effective is not None and effective != outer:
+            result["effective_hresult"] = f"0x{effective:08X}"
+    return result
+
+
+def _native_document_identity(document: Any) -> Any:
+    identity = document._oleobj_.QueryInterface(pythoncom.IID_IUnknown)
+    if identity is None:
+        raise ValueError("Solid Edge did not return a canonical document identity.")
+    return identity
+
+
+def _native_document_inventory(documents: Any, count: int) -> list[Any]:
+    # Keep the IUnknown references alive across Add. PyIUnknown compares native
+    # identity across wrappers and is unhashable.
+    identities: list[Any] = []
+    for index in range(1, count + 1):
+        identity = _native_document_identity(documents.Item(index))
+        if identity in identities:
+            raise ValueError("Solid Edge returned a duplicate document identity.")
+        identities.append(identity)
+    final_count = documents.Count
+    if type(final_count) is not int or final_count != count:
+        raise ValueError("Solid Edge document count changed during inventory readback.")
+    return identities
 
 
 def _missing_template(template: str) -> dict[str, Any]:
@@ -26,7 +79,9 @@ def _missing_template(template: str) -> dict[str, Any]:
     who asked for a template got a plain part and no word that their path was
     ignored. It is refused before any COM call is made.
     """
-    return {"error": f"Template not found: {template}. Nothing was created."}
+    return _creation_failure(
+        "preflight", "template_not_found", f"Template not found: {template}. Nothing was created."
+    )
 
 
 #: Why create_weldment needs an explicit template on this Solid Edge.
@@ -52,8 +107,12 @@ _NO_WELDMENT_TEMPLATE: dict[str, Any] = {
 class DocumentManager:
     """Manages Solid Edge documents"""
 
-    def __init__(self, connection: Any, sketch_manager: Any | None = None) -> None:
+    def __init__(
+        self, connection: Any, sketch_manager: Any | None = None, *,
+        preference_provider: PreferenceProvider | None = None,
+    ) -> None:
         self.connection = connection
+        self.preference_provider = preference_provider
         self.active_document: Any | None = None
         # Optional reference to clear sketch state on doc switch
         self.sketch_manager = sketch_manager
@@ -66,113 +125,145 @@ class DocumentManager:
         if self.sketch_manager:
             self.sketch_manager.clear_state()
 
-    @verifies_collection_growth("Documents", root="application")
-    def create_part(self, template: str | None = None) -> dict[str, Any]:
-        """Create a new part document"""
+    def create_part(
+        self, template: str | None = None, *, user_assisted: bool = False,
+    ) -> dict[str, Any]:
+        """Create a new part document."""
+        return self._create_native("part", template, user_assisted=user_assisted)
+
+    def create_assembly(
+        self, template: str | None = None, *, user_assisted: bool = False,
+    ) -> dict[str, Any]:
+        """Create a new assembly document."""
+        return self._create_native("assembly", template, user_assisted=user_assisted)
+
+    def create_sheet_metal(
+        self, template: str | None = None, *, user_assisted: bool = False,
+    ) -> dict[str, Any]:
+        """Create a new sheet metal document."""
+        return self._create_native("sheet_metal", template, user_assisted=user_assisted)
+
+    def create_draft(
+        self, template: str | None = None, *, user_assisted: bool = False,
+    ) -> dict[str, Any]:
+        """Create a new draft document."""
+        return self._create_native("draft", template, user_assisted=user_assisted)
+
+    def _create_native(
+        self, target: str, template: str | None, *, user_assisted: bool = False,
+    ) -> dict[str, Any]:
+        try:
+            selection = resolve_template(
+                "create", target, template,
+                preference_provider=preference_provider_for_call(self.preference_provider),
+                user_assisted=user_assisted,
+            )
+        except TemplateResolutionError as exc:
+            return _creation_failure(exc.stage, exc.reason, str(exc), **exc.evidence)
+        result = self._add_native_document(target, selection)
+        result["template_selection"] = selection.metadata(
+            attempted=result["status"] in {"created", "partial"},
+            verified=result["status"] == "created",
+        )
+        return result
+
+    def _add_native_document(self, target: str, selection: TemplateSelection) -> dict[str, Any]:
+        _, expected_type, type_name = TARGETS[target]
+        progid = f"SolidEdge.{type_name}Document"
+        args = (progid,) if selection.path is None else (progid, str(selection.path))
+
         try:
             app = self.connection.get_application()
+            documents = app.Documents
+            before = documents.Count
+            if type(before) is not int or before < 0:
+                raise ValueError("Solid Edge did not return a valid document count.")
+            before_identities = _native_document_inventory(documents, before)
+        except Exception as exc:
+            return _creation_failure(
+                "preflight", "document_inventory_unavailable",
+                "Solid Edge document inventory could not be verified.", exc=exc,
+            )
 
-            if template:
-                if not os.path.exists(template):
-                    return _missing_template(template)
-                doc = app.Documents.Add(template)
-            else:
-                doc = app.Documents.Add("SolidEdge.PartDocument")
-
-            self._clear_sketch_state()
-            self.active_document = doc
-
-            _logger.info(f"Created Part document: {doc.Name}")
-            return {
-                "status": "created",
-                "type": "Part",
-                "name": doc.Name,
-                "path": doc.FullName if doc.FullName else "untitled",
-            }
-        except Exception as e:
-            _logger.error(f"Failed to create Part document: {e}")
-            return error_result(e)
-
-    @verifies_collection_growth("Documents", root="application")
-    def create_assembly(self, template: str | None = None) -> dict[str, Any]:
-        """Create a new assembly document"""
         try:
-            app = self.connection.get_application()
+            document = documents.Add(*args)
+        except Exception as exc:
+            self.on_connection_lost()
+            return _creation_failure(
+                "creation", "documents_add_failed",
+                "Solid Edge Documents.Add failed. Inspect the document inventory.",
+                attempted=True, exc=exc, count_before=before,
+            )
 
-            if template:
-                if not os.path.exists(template):
-                    return _missing_template(template)
-                doc = app.Documents.Add(template)
-            else:
-                doc = app.Documents.Add("SolidEdge.AssemblyDocument")
-
-            self._clear_sketch_state()
-            self.active_document = doc
-
-            _logger.info(f"Created Assembly document: {doc.Name}")
-            return {
-                "status": "created",
-                "type": "Assembly",
-                "name": doc.Name,
-                "path": doc.FullName if doc.FullName else "untitled",
-            }
-        except Exception as e:
-            _logger.error(f"Failed to create Assembly document: {e}")
-            return error_result(e)
-
-    @verifies_collection_growth("Documents", root="application")
-    def create_sheet_metal(self, template: str | None = None) -> dict[str, Any]:
-        """Create a new sheet metal document"""
+        # A returned proxy or an exception can leave a document open. Invalidate
+        # cached sketch and document state before any verification readbacks.
+        self.on_connection_lost()
+        evidence = {"count_before": before}
         try:
-            app = self.connection.get_application()
-
-            if template:
-                if not os.path.exists(template):
-                    return _missing_template(template)
-                doc = app.Documents.Add(template)
-            else:
-                doc = app.Documents.Add("SolidEdge.SheetMetalDocument")
-
-            self._clear_sketch_state()
-            self.active_document = doc
-
-            _logger.info(f"Created SheetMetal document: {doc.Name}")
-            return {
-                "status": "created",
-                "type": "SheetMetal",
-                "name": doc.Name,
-                "path": doc.FullName if doc.FullName else "untitled",
-            }
-        except Exception as e:
-            _logger.error(f"Failed to create SheetMetal document: {e}")
-            return error_result(e)
-
-    @verifies_collection_growth("Documents", root="application")
-    def create_draft(self, template: str | None = None) -> dict[str, Any]:
-        """Create a new draft document"""
-        try:
-            app = self.connection.get_application()
-
-            if template:
-                if not os.path.exists(template):
-                    return _missing_template(template)
-                doc = app.Documents.Add(template)
-            else:
-                doc = app.Documents.Add("SolidEdge.DraftDocument")
-
-            self._clear_sketch_state()
-            self.active_document = doc
-
-            _logger.info(f"Created Draft document: {doc.Name}")
-            return {
-                "status": "created",
-                "type": "Draft",
-                "name": doc.Name,
-                "path": doc.FullName if doc.FullName else "untitled",
-            }
-        except Exception as e:
-            _logger.error(f"Failed to create Draft document: {e}")
-            return error_result(e)
+            after = documents.Count
+            evidence["count_after"] = after if type(after) is int else None
+            if type(after) is not int or after != before + 1:
+                return _creation_failure(
+                    "verification", "unexpected_document_count",
+                    "Expected exactly one new Solid Edge document.",
+                    attempted=True, **evidence,
+                )
+            if document is None:
+                return _creation_failure(
+                    "verification", "missing_document",
+                    "Documents.Add did not return a document.", attempted=True, **evidence,
+                )
+            after_identities = _native_document_inventory(documents, after)
+            new_identities = [
+                identity for identity in after_identities if identity not in before_identities
+            ]
+            # The snapshots contain unique identities and the count grew by one.
+            # More than one new identity would mean an existing document was lost.
+            if len(new_identities) != 1:
+                return _creation_failure(
+                    "verification", "unexpected_document_inventory",
+                    "Expected the existing documents and exactly one new document.",
+                    attempted=True, **evidence,
+                )
+            returned_identity = _native_document_identity(document)
+            foreground = app.ActiveDocument
+            if (
+                returned_identity != new_identities[0]
+                or foreground is None
+                or _native_document_identity(foreground) != returned_identity
+            ):
+                return _creation_failure(
+                    "verification", "document_identity_unverified",
+                    "The returned, newly listed, and active documents could not be matched.",
+                    attempted=True, **evidence,
+                )
+            actual_type = document.Type
+            if type(actual_type) is not int or actual_type != expected_type:
+                return _creation_failure(
+                    "verification", "document_type_mismatch",
+                    "The created document has an unexpected native type.",
+                    attempted=True, expected_type=int(expected_type),
+                    actual_type=actual_type if type(actual_type) is int else None, **evidence,
+                )
+            name = document.Name
+            path = document.FullName
+            if (
+                type(name) is not str or not name.strip() or "\0" in name
+                or type(path) is not str or "\0" in path or (path and not path.strip())
+            ):
+                return _creation_failure(
+                    "verification", "document_metadata_invalid",
+                    "Solid Edge did not return a valid document name and path.",
+                    attempted=True, **evidence,
+                )
+        except Exception as exc:
+            return _creation_failure(
+                "verification", "document_readback_failed",
+                "Solid Edge could not verify the created document.",
+                attempted=True, exc=exc, **evidence,
+            )
+        self.active_document = document
+        return {"status": "created", "type": type_name, "name": name, "path": path or "untitled"}
 
     def open_document(self, file_path: str) -> dict[str, Any]:
         """Open an existing document"""
@@ -395,7 +486,7 @@ class DocumentManager:
         except Exception as e:
             return error_result(e)
 
-    def get_active_document(self) -> Any:
+    def get_active_document(self, *, allow_cached: bool = True) -> Any:
         """Get the active document, tracking switches made in the Solid Edge UI.
 
         Re-reads ``Application.ActiveDocument`` on every call. If the user (or a
@@ -407,22 +498,30 @@ class DocumentManager:
             app = self.connection.get_application()
             current = app.ActiveDocument
         except Exception as e:
-            if self.active_document is not None:
+            if allow_cached and self.active_document is not None:
                 # Cannot reach the app right now; serve the cached document.
                 return self.active_document
             raise Exception("No active document") from e
 
         if current is None:
-            if self.active_document is not None:
+            if allow_cached and self.active_document is not None:
                 return self.active_document
             raise Exception("No active document")
 
-        if self.active_document is not None and not self._same_document(
-            self.active_document, current
-        ):
-            _logger.info("Active document changed outside the tool layer; clearing sketch state")
-            if self.sketch_manager is not None:
-                self.sketch_manager.clear_state()
+        previous = self.active_document
+        if previous is not None:
+            if allow_cached:
+                same_document = self._same_document(previous, current)
+            else:
+                try:
+                    same_document = _native_document_identity(previous) == _native_document_identity(current)
+                except Exception:
+                    # An unverifiable cached profile must not be used by strict callers.
+                    same_document = False
+            if not same_document:
+                _logger.info("Active document changed outside the tool layer; clearing sketch state")
+                if self.sketch_manager is not None:
+                    self.sketch_manager.clear_state()
         self.active_document = current
         return current
 
@@ -522,11 +621,12 @@ class DocumentManager:
             return error_result(e)
 
     def import_with_template(
-        self, file_path: str, target_type: str | None, template: str | None
+        self, file_path: str, target_type: str | None, template: str | None, *,
+        user_assisted: bool = False,
     ) -> dict[str, Any]:
         from .template_import import import_with_template
 
-        return import_with_template(self, file_path, target_type, template)
+        return import_with_template(self, file_path, target_type, template, user_assisted=user_assisted)
 
     def get_document_count(self) -> dict[str, Any]:
         """

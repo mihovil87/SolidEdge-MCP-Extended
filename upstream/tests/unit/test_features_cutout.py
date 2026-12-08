@@ -108,6 +108,18 @@ class TestExtrudedCutout:
             0.01,  # igLeft=1
         )
 
+    def test_symmetric_is_centred_with_the_total_depth(self, feature_mgr, managers):
+        # Live on Solid Edge 2026: 20 mm with igSymmetric removed 10 mm each side.
+        _, _, _, _, model, profile = managers
+        result = feature_mgr.create_extruded_cutout(0.02, direction="Symmetric")
+        assert result["direction"] == "Symmetric"
+        model.ExtrudedCutouts.AddFiniteMulti.assert_called_once_with(
+            1,
+            (profile,),
+            3,
+            0.02,  # igSymmetric=3; igBoth=6 is a silent no-op on a finite cut
+        )
+
 
 # ============================================================================
 # EXTRUDED CUTOUT THROUGH ALL
@@ -126,6 +138,20 @@ class TestExtrudedCutoutThroughAll:
             2,  # igRight=2
         )
         sketch_mgr.clear_accumulated_profiles.assert_called_once()
+
+    def test_reverse_direction(self, feature_mgr, managers):
+        _, _, _, _, model, profile = managers
+        result = feature_mgr.create_extruded_cutout_through_all(direction="Reverse")
+        assert result["direction"] == "Reverse"
+        model.ExtrudedCutouts.AddThroughAllMulti.assert_called_once_with(1, (profile,), 1)
+
+    def test_symmetric_cuts_through_both_sides(self, feature_mgr, managers):
+        # Live on Solid Edge 2026: igBoth=6 cut both sides; igSymmetric=3, the
+        # value a finite cut needs, removed nothing here.
+        _, _, _, _, model, profile = managers
+        result = feature_mgr.create_extruded_cutout_through_all(direction="Symmetric")
+        assert result["direction"] == "Symmetric"
+        model.ExtrudedCutouts.AddThroughAllMulti.assert_called_once_with(1, (profile,), 6)
 
 
 # ============================================================================
@@ -728,6 +754,16 @@ class TestCreateLoftedCutoutFull:
 
 
 class TestCreateSweptCutoutMultiBody:
+    def test_missing_multi_body_method_never_uses_single_body_method(self, feature_mgr, managers):
+        _, sketch_mgr, _, _, model, _ = managers
+        del model.SweptCutouts.AddMultiBody
+
+        result = feature_mgr.create_swept_cutout_multi_body()
+
+        assert result["unsupported"] is True
+        model.SweptCutouts.Add.assert_not_called()
+        sketch_mgr.clear_accumulated_profiles.assert_not_called()
+
     def test_success(self, feature_mgr, managers):
         _, sketch_mgr, _, _, model, _ = managers
         path, cs = MagicMock(), MagicMock()

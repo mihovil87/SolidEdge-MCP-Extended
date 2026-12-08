@@ -2,6 +2,46 @@
 
 Notable changes, newest first. Dates are the day the entry landed on the branch.
 
+## 0.1.4
+
+- Promote the accepted v0.1.4rc3 implementation. Runtime code and the registered tool and resource definitions are unchanged.
+
+## 0.1.4rc3
+
+- Reject MCP rectangular pattern creation on Solid Edge 2021 before any native constructor call. Preserve existing behavior on other versions and the 134-tool manifest.
+- Document the SE2021 support exclusion, the unresolved v0.2 pattern defect, and the scoped validation record.
+
+## 0.1.4rc2
+
+- Bind the legacy rectangular pattern constructor to the declared COM SAFEARRAY signature and retain the extended constructor path.
+- Recognize the native Ground relation type in existing Assembly diagnostics. Tool schemas are unchanged.
+
+## 0.1.4a6
+
+- Release metadata for the Extended native Sketch and positioning tools. Core tool schemas are unchanged.
+
+## 0.1.4a5
+
+- Release metadata for the Extended development entry point's existing-profile selection tool. Core tool schemas are unchanged.
+
+## 0.1.4a4
+
+- Release metadata for the Extended development entry point's native Ordered Part sketch dimension tool. Core tool schemas are unchanged.
+
+## 0.1.4a3
+
+- Classify SE2021 COM declarations and guard release-dependent methods before invocation.
+- Record the supervised live validation matrix.
+
+## 0.1.4a2
+
+- Add the legacy rectangular pattern binding and correctly label extracted type libraries.
+- Record the SE2021 COM compatibility and native Hole audit.
+
+## 0.1.4a1
+
+- Consolidate the Tyler and ZachyLee source changes for offline development validation.
+
 ## 0.1.0rc1 - 2026-09-18
 
 First release candidate. The `modernize` branch (September 2026) turned a server of

@@ -18,12 +18,24 @@ from solidedge_mcp.backends.errors import (
     raw_com_hresult,
 )
 
-from .comutil import com_get
+from .comutil import com_get, optional_com_method
 from .logging import get_logger
+from .templates import DEFAULT_TEMPLATE_EXTENSIONS, assess_native_default
 
 _logger = get_logger(__name__)
 
 _MK_E_UNAVAILABLE = 0x800401E3
+
+
+def default_template_doc_type_error(doc_type: object) -> dict[str, Any] | None:
+    if type(doc_type) is int and doc_type in DEFAULT_TEMPLATE_EXTENSIONS:
+        return None
+    return {
+        "status": "error",
+        "stage": "preflight",
+        "reason": "unsupported_doc_type",
+        "error": "Choose a native document type: 1=Part, 2=Draft, 3=Assembly, 4=SheetMetal.",
+    }
 
 
 def _connection_error(exc: Exception, stage: str) -> dict[str, Any]:
@@ -73,6 +85,7 @@ class SolidEdgeConnection:
 
     def __init__(self) -> None:
         self.application: Any | None = None
+        self.process_id: int | None = None
         self._is_connected: bool = False
         # Called when a dead connection is detected so managers can drop
         # cached document/profile pointers. Set by DocumentManager.
@@ -134,6 +147,8 @@ class SolidEdgeConnection:
                     _logger.info("Obtained Solid Edge via startup fallback")
 
             stage = "information_read"
+            pid = com_get(self.application, "ProcessID")
+            self.process_id = pid if type(pid) is int and pid > 0 else None
 
             # Solid Edge raises modal dialogs for things an automation client
             # cannot answer: a failed STEP translation, an overwrite prompt, a
@@ -161,6 +176,7 @@ class SolidEdgeConnection:
             self._is_connected = True
         except Exception as e:
             self._is_connected = False
+            self.process_id = None
             result = {
                 "status": "error",
                 **_connection_error(e, stage),
@@ -175,6 +191,7 @@ class SolidEdgeConnection:
         """Disconnect from Solid Edge (does not close the application)"""
         self.application = None
         self._is_connected = False
+        self.process_id = None
         _logger.info("Disconnected from Solid Edge")
         return {"status": "disconnected"}
 
@@ -627,7 +644,7 @@ class SolidEdgeConnection:
         }
 
     @staticmethod
-    def _read_default_template_path(app: Any, doc_type: int) -> str:
+    def _read_default_template_path(app: Any, doc_type: int) -> Any:
         return app.GetDefaultTemplatePath(doc_type)
 
     def get_default_template_path(self, doc_type: int) -> dict[str, Any]:
@@ -640,12 +657,44 @@ class SolidEdgeConnection:
         Returns:
             Dict with template path
         """
+        error = default_template_doc_type_error(doc_type)
+        if error is not None:
+            return error
         try:
             app = self._get_app()
+        except Exception as exc:
+            return error_result(
+                exc, status="error", stage="template_resolution",
+                reason="application_unavailable", doc_type=doc_type,
+            )
+        try:
             path = self._read_default_template_path(app, doc_type)
-            return {"status": "success", "doc_type": doc_type, "template_path": path}
-        except Exception as e:
-            return error_result(e)
+        except Exception as exc:
+            result = error_result(
+                exc, status="error", stage="template_resolution",
+                reason="default_lookup_failed", doc_type=doc_type, native_lookup_succeeded=False,
+            )
+            outer = raw_com_hresult(exc)
+            if outer is not None and outer != com_hresult(exc):
+                result["outer_hresult"] = f"0x{outer:08X}"
+            return result
+
+        _, reason, evidence = assess_native_default(
+            path, doc_type, DEFAULT_TEMPLATE_EXTENSIONS[doc_type]
+        )
+        if reason is not None:
+            return {
+                "status": "input_required",
+                "stage": "template_resolution",
+                "reason": reason,
+                "message": (
+                    "If your operation requires a template path, supply a verified installed "
+                    "template for the requested native type. Native default document creation "
+                    "can omit the template."
+                ),
+                **evidence,
+            }
+        return {"status": "success", "doc_type": doc_type, "template_path": path}
 
     def set_default_template_path(self, doc_type: int, template_path: str) -> dict[str, Any]:
         """
@@ -701,9 +750,13 @@ class SolidEdgeConnection:
         """
         try:
             app = self._get_app()
-            # framewrk.tlb exposes GetActiveCommand() as a method; there is
-            # no ActiveCommand property, so this always raised.
-            cmd = app.GetActiveCommand()
+            get_command = optional_com_method(app, "GetActiveCommand")
+            if get_command is None:
+                return {
+                    "error": "Active command introspection is unavailable on this application interface.",
+                    "unsupported": True,
+                }
+            cmd = get_command()
             result: dict[str, Any | None] = {"status": "success"}
             if cmd is not None:
                 result["has_active_command"] = True

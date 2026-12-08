@@ -22,9 +22,11 @@ import ast
 import json
 import pathlib
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import pytest
+
+from ._se2021_conformance import EXTRA_NAMES, RECEIVERS, dump_release
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 DUMP_PATH = REPO_ROOT / "reference" / "typelib_dump.json"
@@ -45,12 +47,9 @@ UNVERIFIED: frozenset[str] = frozenset(
         # --- ctypes / user32 / threading in backends/dialogs.py, not COM ---
         "EnumChildWindows",
         "EnumWindows",
-        "Event",
         "GetClassNameW",
-        "GetDlgItem",
         "GetWindowTextW",
         "IsWindowVisible",
-        "SendMessageW",
         "WINFUNCTYPE",
         "GetIDsOfNames",  # IDispatch itself, via doc._oleobj_ (export/_draft.py)
         "InvokeTypes",  # same: declared-type invoke for [in, out] parameters
@@ -107,6 +106,22 @@ UNVERIFIED: frozenset[str] = frozenset(
     }
 )
 
+# Known non-automation expressions from the PascalCase scan. Restrict
+# these to their actual receiver expression so COM sites stay visible.
+NON_AUTOMATION = {
+    "re.ASCII", "re.I", "re.IGNORECASE", "errno.EACCES", "errno.EAGAIN",
+    "errno.EDEADLK", "errno.ELOOP", "errno.ENOENT", "errno.ENOTDIR",
+    "threading.RLock", "struct.Struct", "tempfile.NamedTemporaryFile",
+    "ctypes.windll.ole32.CoTaskMemFree", "ctypes.windll.shell32.SHGetKnownFolderPath",
+    "win32security.ConvertSidToStringSid", "win32security.GetTokenInformation",
+    "win32security.OpenProcessToken", "win32security.TokenUser",
+    "win32file.CreateFile", "win32file.GetDriveType", "win32file.GetFileInformationByHandle",
+    "win32file.GetFinalPathNameByHandle", "win32file.GetVolumePathName", "win32file.QueryDosDevice",
+    "win32api.GetCurrentProcess", "win32api.GetVolumeInformation",
+    "user32.GetWindowThreadProcessId", "user32.SendMessageTimeoutW",
+    "document._oleobj_.QueryInterface", "pythoncom.Missing",
+}
+
 pytestmark = pytest.mark.skipif(
     not DUMP_PATH.exists(),
     reason="reference/typelib_dump.json absent; run scripts/scrape_typelibs.py",
@@ -137,8 +152,21 @@ def referenced_members() -> dict[str, list[str]]:
     for path in sorted(BACKENDS.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
-            if isinstance(node, ast.Attribute) and PASCAL_CASE.match(node.attr):
-                used[node.attr].append(f"{path.relative_to(REPO_ROOT)}:{node.lineno}")
+            if isinstance(node, ast.Attribute) and ast.unparse(node) not in NON_AUTOMATION:
+                member = node.attr
+            elif (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "optional_com_method"
+                and len(node.args) == 2
+                and isinstance(node.args[1], ast.Constant)
+                and isinstance(node.args[1].value, str)
+            ):
+                member = node.args[1].value
+            else:
+                continue
+            if PASCAL_CASE.match(member):
+                used[member].append(f"{path.relative_to(REPO_ROOT).as_posix()}:{node.lineno}")
     return dict(used)
 
 
@@ -157,6 +185,20 @@ def test_no_new_unknown_com_members(typelib_members, referenced_members):
         for name, locations in referenced_members.items()
         if name not in typelib_members and name not in UNVERIFIED
     }
+    if dump_release(DUMP_PATH) == "2021":
+        actual = Counter(
+            (loc.split("/backends/", 1)[1].rsplit(":", 1)[0], name)
+            for name, locations in unknown.items() for loc in locations
+        )
+        # The three multibody names exist on unrelated interfaces and are
+        # checked by the receiver audit instead.
+        expected = Counter(
+            (file, name) for file, _, name in RECEIVERS
+            if name not in {"SaveAsPLMXML", "AddMultiBody", "AddSyncMultiBody"}
+        )
+        expected.update(EXTRA_NAMES)
+        assert actual == expected
+        return
     assert not unknown, "COM member names not found in any type library:\n  " + "\n  ".join(
         f"{name} at {locations[0]} ({len(locations)} use(s))"
         for name, locations in sorted(unknown.items())
@@ -198,6 +240,11 @@ def test_unverified_list_has_no_stale_entries(typelib_members, referenced_member
 )
 def test_corrected_names_are_real(typelib_members, member, reason):
     """Names an audit corrected, pinned so a revert is caught."""
+    if dump_release(DUMP_PATH) == "2021" and member in {
+        "UnSuppress", "SetSuppressComponent", "GetActiveCommand"
+    }:
+        assert member not in typelib_members
+        return
     assert member in typelib_members, f"{member} missing ({reason})"
 
 

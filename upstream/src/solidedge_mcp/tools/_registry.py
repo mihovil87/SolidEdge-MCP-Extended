@@ -18,8 +18,39 @@ from typing import Any
 
 from solidedge_mcp.backends.com_thread import on_com_thread
 from solidedge_mcp.backends.errors import error_result
+from solidedge_mcp.backends.volume_report import (
+    Expectation,
+    active_body_box,
+    active_body_volume,
+    annotate_box,
+    annotate_volume,
+)
 
 JSON_MIME = "application/json"
+
+
+def _reports_volume(fn: Callable[..., Any], expect: Expectation) -> Callable[..., Any]:
+    """Add the body volume and its change to the tool's successful replies.
+
+    ``create_extrude(operation="Cut")`` removes material although the tool is
+    registered as one that adds it, so an explicit ``operation`` argument of
+    ``Cut`` switches the expectation for that call.
+    """
+
+    @functools.wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        expected: Expectation = expect
+        if expect == "add" and str(kwargs.get("operation", "")).lower() == "cut":
+            expected = "remove"
+        before = active_body_volume()
+        box_before = active_body_box()
+        result = fn(*args, **kwargs)
+        if not isinstance(result, dict) or "error" in result:
+            return result
+        result = annotate_volume(result, before, active_body_volume(), expected)
+        return annotate_box(result, box_before, active_body_box())
+
+    return wrapper
 
 
 def _never_raises(fn: Callable[..., Any]) -> Callable[..., Any]:
@@ -66,10 +97,24 @@ def register_tool(
     read_only: bool = False,
     destructive: bool = False,
     idempotent: bool = False,
+    volume: Expectation | None = None,
+    com: bool = True,
 ) -> Any:
-    """Register ``fn`` as an MCP tool, run on the COM thread, with annotations."""
+    """Register ``fn`` as an MCP tool, run on the COM thread, with annotations.
+
+    ``com=False`` registers a tool that uses no COM and must answer even while
+    the COM thread is stuck behind a Solid Edge dialog (``manage_dialog``).
+
+    ``volume`` makes the tool's replies carry ``volume_mm3`` and
+    ``volume_change_mm3`` (see :mod:`solidedge_mcp.backends.volume_report`):
+    ``add`` / ``remove`` also warn when the change goes the other way,
+    ``change`` warns only when nothing changed, ``report`` never warns.
+    """
+    if volume is not None:
+        fn = _reports_volume(fn, volume)
+    guarded = _never_raises(fn)
     return mcp.tool(
-        on_com_thread(_never_raises(fn)),
+        on_com_thread(guarded) if com else guarded,
         tags=tags,
         annotations=tool_annotations(
             read_only=read_only, destructive=destructive, idempotent=idempotent

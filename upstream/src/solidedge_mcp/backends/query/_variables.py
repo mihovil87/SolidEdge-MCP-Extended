@@ -9,45 +9,13 @@ from solidedge_mcp.backends.errors import describe_exception, error_result
 from ..comutil import com_get
 from ..constants import UnitTypeConstants, VariableNameBy, seVariableTypeConstants
 from ..logging import get_logger
+from ..value_units import units_of as _units_of
 
 _logger = get_logger(__name__)
-
-# framewrk.tlb > UnitTypeConstants, the values Variable.UnitsType reports.
-_UNIT_TYPE_NAMES: dict[int, str] = {
-    UnitTypeConstants.igUnitDistance: "distance",
-    UnitTypeConstants.igUnitAngle: "angle",
-    UnitTypeConstants.igUnitMass: "mass",
-    UnitTypeConstants.igUnitArea: "area",
-    UnitTypeConstants.igUnitDensity: "density",
-    UnitTypeConstants.igUnitVolume: "volume",
-    UnitTypeConstants.igUnitScalar: "scalar",
-}
 
 
 def _is_angle(var: Any) -> bool:
     return com_get(var, "UnitsType") == UnitTypeConstants.igUnitAngle
-
-
-def _units_of(var: Any) -> dict[str, Any]:
-    """The units fields of a variable: ``units`` and, for an angle, ``value_degrees``.
-
-    ``Variable.Units`` is a member of nothing, so the read of it that this
-    replaces was suppressed on every variable and no units were ever
-    reported. ``UnitsType`` is the real property. Verified on Solid Edge
-    2026: a revolve's angle reports igUnitAngle and holds radians, so the
-    degrees are added beside the raw value.
-    """
-    out: dict[str, Any] = {}
-    units_type = com_get(var, "UnitsType")
-    if type(units_type) is not int:
-        return out
-    out["units_type"] = units_type
-    out["units"] = _UNIT_TYPE_NAMES.get(units_type, f"unit_type_{units_type}")
-    if units_type == UnitTypeConstants.igUnitAngle:
-        value = com_get(var, "Value")
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            out["value_degrees"] = math.degrees(value)
-    return out
 
 
 class VariablesMixin:
@@ -203,6 +171,7 @@ class VariablesMixin:
             result = {"status": "created", "name": name, "formula": formula}
             with contextlib.suppress(Exception):
                 result["value"] = var.Value
+                result.update(_units_of(var))
             with contextlib.suppress(Exception):
                 result["display_name"] = var.DisplayName
 
@@ -250,6 +219,7 @@ class VariablesMixin:
             }
             with contextlib.suppress(Exception):
                 result["value"] = var.Value
+                result.update(_units_of(var))
             return result
         except Exception as e:
             return error_result(e)
@@ -363,6 +333,7 @@ class VariablesMixin:
                             result["formula"] = None
                         with contextlib.suppress(Exception):
                             result["value"] = var.Value
+                            result.update(_units_of(var))
                         return result
                 except Exception:
                     continue
@@ -434,6 +405,7 @@ class VariablesMixin:
                             result["system_name"] = None
                         with contextlib.suppress(Exception):
                             result["value"] = var.Value
+                            result.update(_units_of(var))
                         return result
                 except Exception:
                     continue
@@ -467,6 +439,7 @@ class VariablesMixin:
                 result["display_name"] = var.DisplayName
             with contextlib.suppress(Exception):
                 result["value"] = var.Value
+                result.update(_units_of(var))
             with contextlib.suppress(Exception):
                 result["formula"] = var.Formula
             return result
@@ -522,6 +495,7 @@ class VariablesMixin:
             result = {"status": "added", "name": name}
             with contextlib.suppress(Exception):
                 result["value"] = new_var.Value
+                result.update(_units_of(new_var))
             return result
         except Exception as e:
             return error_result(e)

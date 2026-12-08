@@ -21,28 +21,16 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 import sys
+from collections import Counter
 from types import ModuleType
 
 import pytest
 
+from ._se2021_conformance import GUARDED_PLMXML, RECEIVERS, dump_release
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 AUDIT_SCRIPT = REPO_ROOT / "scripts" / "audit_com_receivers.py"
 DUMP = REPO_ROOT / "reference" / "typelib_dump.json"
-
-#: (interfaces, member) pairs that are wrong by the type library and right in
-#: practice, or that the code already guards. Keep this list short and say why.
-KNOWN: frozenset[tuple[str, str]] = frozenset(
-    {
-        # SaveAsPLMXML is declared only on the generic SolidEdgeDocument
-        # interface. No concrete document answers it -- hasattr reads False on
-        # a part in Solid Edge 2026 -- and export_to_plmxml checks for it and
-        # returns an unsupported error rather than letting the call raise.
-        (
-            "AssemblyDocument,DraftDocument,PartDocument,SheetMetalDocument,WeldmentDocument",
-            "SaveAsPLMXML",
-        ),
-    }
-)
 
 pytestmark = pytest.mark.skipif(
     not AUDIT_SCRIPT.exists() or not DUMP.exists(),
@@ -71,13 +59,16 @@ def result(audit) -> tuple[list, list, object]:
 
 def test_no_member_is_read_off_the_wrong_interface(result, audit):
     findings, _resolved, typelib = result
-    unexplained = [f for f in findings if (f[1], f[2]) not in KNOWN]
-    assert not unexplained, (
-        "members read off an interface that does not have them:\n  "
-        + "\n  ".join(audit.fmt(f, typelib) for f in unexplained)
-        + "\n\nUse the interface that owns the member, or add the pair to KNOWN "
-        "with a note saying why it is right anyway."
+    actual = Counter(
+        (loc.split("/backends/", 1)[1].rsplit(":", 1)[0], iface, member)
+        for loc, iface, member, _ in findings
     )
+    if dump_release(DUMP) == "2021":
+        assert actual == Counter(RECEIVERS)
+        assert typelib.has("SolidEdgeDocument", "SaveAsPLMXML")
+    else:
+        actual.pop(GUARDED_PLMXML, None)
+        assert not actual, "\n".join(audit.fmt(f, typelib) for f in findings)
 
 
 def test_the_audit_resolves_a_useful_number_of_receivers(result):

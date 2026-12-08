@@ -8,6 +8,7 @@ Uses unittest.mock to simulate COM objects.
 from unittest.mock import MagicMock
 
 import pytest
+import pythoncom
 
 from solidedge_mcp.backends.constants import DocumentTypeConstants
 
@@ -553,17 +554,26 @@ class TestAMissingTemplateIsNeverSilentlyIgnored:
         app.Documents.Add.assert_not_called()
 
     @pytest.mark.parametrize(
-        ("creator", "progid"),
+        ("creator", "progid", "type_code"),
         [
-            ("create_part", "SolidEdge.PartDocument"),
-            ("create_assembly", "SolidEdge.AssemblyDocument"),
-            ("create_sheet_metal", "SolidEdge.SheetMetalDocument"),
-            ("create_draft", "SolidEdge.DraftDocument"),
+            ("create_part", "SolidEdge.PartDocument", 1),
+            ("create_assembly", "SolidEdge.AssemblyDocument", 3),
+            ("create_sheet_metal", "SolidEdge.SheetMetalDocument", 4),
+            ("create_draft", "SolidEdge.DraftDocument", 2),
         ],
     )
-    def test_no_template_still_takes_the_progid_route(self, doc_mgr, creator, progid):
+    def test_no_template_still_takes_the_progid_route(self, doc_mgr, creator, progid, type_code):
         dm, app = doc_mgr
-        app.Documents.Add.return_value = MagicMock(Name="New", FullName="")
+        app.Documents.Count = 0
+
+        def add(*args):
+            app.Documents.Count = 1
+            app.ActiveDocument = MagicMock(Name="New", FullName="", Type=type_code)
+            app.ActiveDocument._oleobj_ = pythoncom.CreateStreamOnHGlobal()
+            app.Documents.Item.return_value = app.ActiveDocument
+            return app.ActiveDocument
+
+        app.Documents.Add.side_effect = add
 
         result = getattr(dm, creator)()
 
