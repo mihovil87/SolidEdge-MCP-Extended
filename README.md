@@ -6,7 +6,6 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](#requirements)
 [![Validation](https://img.shields.io/badge/live%20validation-Solid%20Edge%202021-blue)](docs/validation.md)
-<!--[![M8ven Score](https://m8ven.ai/badge/mcp/mihovil87-solidedge-mcp-extended-f2atq9?v=09541527b1761fad197e7affd2909afd)](https://m8ven.ai/mcp/mihovil87-solidedge-mcp-extended-f2atq9?s=readme)-->
 [![M8ven Score](https://m8ven.ai/badge/mcp/mihovil87/solidedge-mcp-extended)](https://m8ven.ai/mcp/mihovil87/solidedge-mcp-extended?s=readme)
 
 SolidEdge-MCP-Extended is a local Model Context Protocol (MCP) server that lets compatible AI clients work with a licensed installation of Siemens Solid Edge. The goal is to create **native, editable, parametrically controlled CAD models**, not just static geometry.
