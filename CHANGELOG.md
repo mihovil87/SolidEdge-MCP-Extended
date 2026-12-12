@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0rc6 · 12 December 2026
+
+- Update seven dependencies to address the remaining eight advisories in the RC5 Windows scan.
+- Keep the existing CAD tools, FastMCP 3.4.14, MCP 1.30.0 and disabled update checks.
+
 ## 0.2.0rc5 · 12 December 2026
 
 - Raise the MCP Python SDK minimum to 1.30.0 and dnspython to 2.9.2. Refresh the lockfile and Windows pins.
