@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0rc5 · 12 December 2026
+
+- Raise the MCP Python SDK minimum to 1.30.0 and dnspython to 2.9.2. Refresh the lockfile and Windows pins.
+- Keep FastMCP 3.4.14, disabled update checks and the existing CAD tools.
+
 ## 0.2.0rc4 · 12 December 2026
 
 - Migrate local stdio to FastMCP 3.4.14 and refresh the Windows dependency list.

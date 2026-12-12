@@ -1,6 +1,6 @@
-# Known limitations for v0.2.0rc4
+# Known limitations for v0.2.0rc5
 
-The [release candidate](releases/v0.2.0rc4.md) registers 140 tools. The [integrated workflows](integrated-validation.md) cover selected Ordered Parts. SE2021-020 remains excluded and the following stable limitations still apply unless a narrower case has separate evidence.
+The [release candidate](releases/v0.2.0rc5.md) registers 140 tools. The [integrated workflows](integrated-validation.md) cover selected Ordered Parts. SE2021-020 remains excluded and the following stable limitations still apply unless a narrower case has separate evidence.
 
 ## v0.1.4 baseline
 

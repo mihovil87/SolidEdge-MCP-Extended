@@ -1,6 +1,6 @@
 [project]
 name = "solidedge-mcp"
-version = "0.2.0rc4"
+version = "0.2.0rc5"
 description = "Solid Edge MCP server for AI-assisted CAD design — create, analyze, modify, and export"
 readme = "README.md"
 license = "MIT"
@@ -21,6 +21,9 @@ classifiers = [
 ]
 dependencies = [
     "fastmcp>=3.4.14,<4",
+    # Security floors for the SDK and DNS resolver used by the server.
+    "mcp>=1.30.0,<2",
+    "dnspython>=2.9.2,<3",
     "pywin32>=306; sys_platform == 'win32'",
 ]
 
