@@ -1,6 +1,4 @@
-# SolidEdge-MCP-Extended v0.2.0
-
-**AI-assisted native CAD automation for Siemens Solid Edge**
+# SolidEdge-MCP-Extended
 
 [![Stable release](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -8,174 +6,158 @@
 [![Validation](https://img.shields.io/badge/live%20validation-Solid%20Edge%202021-blue)](docs/validation.md)
 [![M8ven Score](https://m8ven.ai/badge/mcp/mihovil87/solidedge-mcp-extended)](https://m8ven.ai/mcp/mihovil87/solidedge-mcp-extended?s=readme)
 
-> [!TIP]
-> **Latest stable release · [v0.2.0](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/latest)**
->
-> **[Download the v0.2.0 ZIP](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip)** · [SHA-256 checksum](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip.sha256) · [Quick start](#quick-start) · [Release notes](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0)
+**[Download v0.2.0 for Windows (ZIP)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip)** · [SHA-256 checksum](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip.sha256) · [Installation](#quick-start) · [Release notes](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0)
 
-SolidEdge-MCP-Extended is a local Model Context Protocol (MCP) server that lets compatible AI clients work with a licensed installation of Siemens Solid Edge. The goal is to create **native, editable, parametrically controlled CAD models**, not just static geometry.
+SolidEdge-MCP-Extended connects an AI assistant to the copy of Siemens Solid Edge running on your Windows desktop. It runs locally as a Model Context Protocol (MCP) server. You can ask your assistant to build a part, inspect a sketch or change a dimension, then open the feature in Solid Edge and edit it yourself.
 
-[Version 0.2.0](docs/releases/v0.2.0.md) adds six tools for finding geometry, building parametric profiles, linking dimensions and creating cutout arrangements. See the [tool reference](docs/tools.md) and [validation scope](docs/validation.md).
+## Latest stable release · v0.2.0
 
-This independent project builds on [Tyler Wagler's SolidEdge-MCP](https://github.com/tylerwagler/SolidEdge-MCP). v0.2.0 registers 123 core tools and 17 custom tools. Selected native Ordered Part workflows were verified on Solid Edge 2021. The original implementation is vendored at revision `49384d030c087c643ca3332eb2134bffe393e84c`; attribution and license details are in [NOTICE](NOTICE.md).
+Say you’re designing a mounting plate. You want the four pockets to move apart when the plate gets wider, but you want their diameter to stay the same. In v0.2.0, you can link the horizontal pitch to the plate width and give the diameter its own driving dimension.
 
-> **Compatibility.** Per-tool compatibility varies by Solid Edge release. This is not a security-certified product or a Siemens-endorsed project.
+We tested that idea on a notched plate and a disc. We changed dimensions, measured the results, restored the original values and reopened both parts. [See what we measured](docs/integrated-validation.md) or try the [four-pocket grid](examples/grid-preview.json) and [six-cut ring](examples/ring-preview.json) previews.
 
-[Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
-
-## What is extended?
-
-| Workflow | Inherited baseline | v0.1.0 extension |
-| --- | --- | --- |
-| Connection, documents, modelling, measurements and exports | 123 core tool registrations | Reuses the same server and COM worker |
-| Document targeting | Existing document queries | Live COM identity and a session-local target token for custom writes |
-| Rounds and chamfers | Existing face/all-edge workflows | Selected-edge Ordered round and external equal-setback chamfer, with geometry verification |
-| Rectangular sketches | Basic rectangle and geometric constraints | Centred native rectangle with two named driving dimensions |
-| Sketch inspection | Existing sketch queries | Geometry, native relations and driving dimension inspection, including supported consumed extrusion profiles |
-
-The original v0.1.0 release introduced these six tools:
-
-| Tool | Purpose |
-| --- | --- |
-| `se_identify_active_document` | Read live document identity and obtain a target token |
-| `se_create_edge_round` | Round explicitly selected edges |
-| `se_create_edge_chamfer` | Apply an external equal-setback chamfer to selected edges |
-| `se_create_parametric_rectangle` | Create a centred closed sketch with named driving width and height |
-| `se_get_sketch_geometry` | Inspect native sketch geometry |
-| `se_get_sketch_constraints` | Inspect geometric relations and driving dimensions |
-
-See [parameters, units and return values](docs/tools.md). General inherited capabilities and known unsupported operations are described in the [upstream README](upstream/README.md) and [verification status](upstream/reference/VERIFICATION_STATUS.md).
-
-The v0.1.2 development prerelease adds template selection to `import_file`.
-On Solid Edge 2021, explicit and application-default templates both imported
-the same generic AP242 Part with matching vertex coordinates and volume within tolerance.
-A private AP214 workflow verified automatic Part template resolution, native save and reopen,
-and integration of the saved Part into an assembly. Simplify Geometry was enabled.
-Complete supplier-surface equivalence remains unverified. [Foreign CAD import](docs/tools.md#foreign-cad-import-v012) · [Validation results](docs/validation.md#v012)
-
-## How it works
-
-```text
-Compatible AI / MCP client (e.g. local Codex)
-                  |
-             local stdio
-                  |
-        SolidEdge-MCP-Extended
-          /                 \
-  Inherited tools       Custom tools
-          \                 /
-           Solid Edge COM worker
-                  |
-        Licensed Solid Edge on Windows
-                  |
-       Native CAD features and models
-```
-
-The server uses the local Solid Edge COM API; a running, licensed installation is needed for live CAD. The MCP client remains responsible for task orchestration and user approval. The server is not itself an autonomous design agent.
-
-## Compatibility and evidence
-
-On SE2021, v0.2.0 excludes MCP rectangular feature pattern creation. The tool returns a structured unsupported result before native feature creation. Live evidence covers selected workflows and argument variants. [Known limitations](docs/known-limitations.md) · [v0.2.0 release notes](docs/releases/v0.2.0.md)
-
-| Environment | Evidence |
-| --- | --- |
-| Solid Edge 2021 Community Edition, build 221.00.00.114 | v0.1.2 validated STEP AP242 and AP214 Part workflows. v0.1.1 verified attach-only connection, and v0.1.0 exercised the six custom tools in live Ordered workflows. |
-| Solid Edge 2025 / 2026 | Upstream project reports development against these versions; its documented live sweep used 2026. Extensions not independently live-tested on either version |
-| Other Solid Edge releases | Not established for the extensions; compatibility reports welcome |
-| Windows, 64-bit CPython 3.13.18 | Release environment used for validation |
-| Other Python versions / non-Windows | Not validated for this distribution |
-
-The recorded live results include an internal R3 round, five external chamfers, a centred parametric XY sketch and independent width, depth and extrusion-thickness edits. The saved native features and parameters were checked after reopen. Numerical sketch solver degrees of freedom were not measured.
-
-v0.1.2 passed 71 custom tests and 2,894 inherited unit tests offline, with 75 inherited cases skipped. Integration and manual tests were outside the offline run. The interface comparison confirmed 125 tools, 40 resources, 15 resource templates and four prompts.
-
-On the generic AP242 fixture, Solid Edge's reported bounding box extended 0.0025 mm beyond the vertex-derived bounds on each side and exceeded the fixture's extent tolerance. [Measurements and limitations](docs/validation.md)
+The release includes **140 tools**. We added [17 tools](#the-17-tools-we-added) to the 123 core tools from [Tyler Wagler’s SolidEdge-MCP](https://github.com/tylerwagler/SolidEdge-MCP). Six of our additions are new in v0.2.0.
 
 ## Requirements
 
-- Windows with 64-bit CPython **3.13**. The release dependency set targets this interpreter; validation used Python **3.13.18**.
-- A locally installed, licensed copy of Solid Edge for live CAD operations. Community Edition is a licensed validation target and its non-commercial terms apply. A separate commercial-license probe is unnecessary for connection preflight. Compatibility evidence is specific to the tested build and operations.
-- Run the MCP server and Solid Edge in the same interactive Windows user session at compatible integrity levels. Use the validated 64-bit interpreter and pinned dependencies. A regular shell or sandbox can have a different identity, session, integrity level or interpreter even on the same machine.
-- An MCP client offering local stdio server registration.
-- The v0.2.0 source ZIP and its matching SHA-256 sidecar.
+- Windows with **64-bit Python 3.13**. We tested with CPython 3.13.18.
+- A licensed copy of Solid Edge installed on the same PC. We tested selected workflows on **Solid Edge 2021 Community Edition**, build 221.00.00.114. Its non-commercial licence terms apply.
+- An MCP client that can launch a local server over standard input and output (stdio), such as Codex.
 
-Python packages are installed separately. Solid Edge and Siemens COM type libraries are supplied by the user's installation. Do not run the server with administrator privileges merely to automate CAD.
+Run Solid Edge and the client under the same Windows account in the same desktop session, with matching privileges. Use a normal user session for both.
 
 ## Quick start
 
-### 1. Review and obtain the release
+### 1. Download and verify the release
 
-Review the source and [security guidance](SECURITY.md) before installing or registering any local MCP server. Tool-level approval does not prevent code from running at process startup.
+Save the [release ZIP](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip) and [matching checksum file](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip.sha256) in a new folder. Use the named release asset above. GitHub’s automatically generated source archive has a different checksum.
 
-Place the ZIP and sidecar together in a fresh directory. Open PowerShell there. Verify the SHA-256 value against the trusted release record before extraction.
+Open PowerShell in that folder and run the following commands. Keep the same window open through step 3.
 
 ```powershell
 $zip = 'SolidEdge-MCP-Extended-v0.2.0.zip'
-$expected = ((Get-Content "${zip}.sha256" -Raw).Trim() -split '\s+')[0]
-if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) {
-    throw 'Source ZIP checksum mismatch'
+$expected = 'ead211233b9648bf24e044fb8dcf7263408e9fe0f21ec9308760d288522ab8a9'
+$listed = ((Get-Content -LiteralPath "$zip.sha256" -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
+$actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash
+if ($actual -ne $expected -or $listed -ne $expected) {
+    throw 'Checksum mismatch. Stop and download both release files again.'
 }
-Expand-Archive -LiteralPath $zip -DestinationPath .
-Set-Location SolidEdge-MCP-Extended-v0.2.0
+Expand-Archive -LiteralPath $zip -DestinationPath . -ErrorAction Stop
+Set-Location -LiteralPath '.\SolidEdge-MCP-Extended-v0.2.0'
 ```
 
-### 2. Install Python dependencies
+If you’re upgrading, keep your previous folder and Python environment until you’ve tested the new installation.
 
-From the checkout or extracted archive root:
+### 2. Install the Python packages
+
+Review the [security guidance](SECURITY.md) and [pinned packages](requirements-windows-py313.txt) first. The commands below create a Python environment inside the release folder. You don’t need to activate it.
 
 ```powershell
 py -3.13 -m venv .venv
-$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the Python 3.13 environment.' }
+$python = (Resolve-Path '.\.venv\Scripts\python.exe').Path
+& $python -c "import struct, sys; sys.exit(0 if sys.version_info[:2] == (3, 13) and struct.calcsize('P') == 8 else 1)"
+if ($LASTEXITCODE -ne 0) { throw 'Use 64-bit Python 3.13.' }
 & $python -m pip install -r requirements-windows-py313.txt
+if ($LASTEXITCODE -ne 0) { throw 'Package installation failed.' }
 & $python -m pip check
 ```
 
-The version-pinned requirements include runtime and test dependencies. For offline installation, supply a compatible reviewed wheelhouse with `--no-index --find-links <wheelhouse>`. The server loads the vendored upstream directly through `PYTHONPATH`.
+If the Python launcher can’t find 3.13, use the full path to your 64-bit Python 3.13 executable for the first command, for example `& 'C:\Python313\python.exe' -m venv .venv`. Continue once `pip check` reports no broken requirements.
 
-### 3. Register with your MCP client
+### 3. Connect your MCP client
 
-Use the [Codex TOML example](examples/codex-config.toml) or [MCP client JSON example](examples/mcp-config.json). Replace the sample path in all three places with your checkout's absolute path. Merge the example into your client's existing configuration; review the client's tool approval and process permissions before starting the server. Do not disable approvals for convenience.
+Choose the format your client uses. Each command **prints a configuration with your actual installation path**. It leaves your client settings untouched.
 
-The stdio entry point is `custom/parametric_server.py`. v0.2.0 registers **140 tools**. Use a separate directory and client entry when upgrading. Keep the previous environment available for rollback. Connect only one writer at a time. For supervised native sketch checks, see [Validate a standalone sketch](docs/tools.md#validate-a-standalone-sketch).
+**Codex** — Run this command and copy the output into your Codex `config.toml`.
 
-### 4. Connect and inspect
+```powershell
+$root = (Get-Location).Path
+(Get-Content -LiteralPath '.\examples\codex-config.toml' -Raw).Replace('C:\Projects\SolidEdge-MCP-Extended-v0.2.0', $root)
+```
 
-Start Solid Edge manually on your interactive Windows desktop. Call `manage_connection(action="connect", start_if_needed=false)`. Review the returned caption and version, then check the document list and identify the intended target. Begin with a disposable Ordered part.
+**Clients that use an `mcpServers` JSON object** — Run this block and merge the `solidedge-extended` entry into your existing `mcpServers` object.
 
-Attach-only mode disables startup fallback. The inherited connection backend still attempts to set `Application.DisplayAlerts=False`, so the call can change application settings.
+```powershell
+$root = (Get-Location).Path.Replace('\', '/')
+$config = Get-Content -LiteralPath '.\examples\mcp-config.json' -Raw | ConvertFrom-Json
+$server = $config.mcpServers.'solidedge-extended'
+$server.command = "$root/.venv/Scripts/python.exe"
+$server.args = @('-B', "$root/custom/parametric_server.py")
+$server.env.PYTHONPATH = "$root/upstream/src"
+$config | ConvertTo-Json -Depth 6
+```
 
-The v0.1.1 API retains `start_if_needed=true` as its default for existing callers. With `true`, including when the argument is omitted, the server may attempt startup once after a typed COM attach error with outer HRESULT `0x800401E3` (`MK_E_UNAVAILABLE`). The HRESULT is consistent both with an absent instance and with a running object that is inaccessible from the server's Windows context. Use explicit `false` for routine work and troubleshooting. See [connection diagnostics](docs/tools.md#connection-preflight).
+Review the paths and tool approvals before saving. Keep one entry for this server and one active CAD writer. Restart or reload your client. It should list `solidedge-extended` with **140 tools**. The [TOML](examples/codex-config.toml) and [JSON](examples/mcp-config.json) examples both disable FastMCP update checks.
 
-### 5. Try a parametric part
+### 4. Check the connection
 
-See [v0.2.0 layout previews](docs/releases/v0.2.0.md#evaluate-a-layout) for two non-writing requests.
+Start Solid Edge manually and open a disposable Ordered Part. Try this as your first message to the assistant.
 
-A generic example for a disposable 100 × 80 × 6 mm plate:
+> Connect to the running Solid Edge session using `manage_connection` with `action="connect"` and `start_if_needed=false`. Report the version and window caption. Use `se_identify_active_document` to show me the active file’s path and whether it has unsaved changes. Stop there. Don’t edit, save or close any files.
 
-1. Identify the active Ordered part with `se_identify_active_document`. Verify its path and retain its target token.
-2. Call `se_create_parametric_rectangle` with the token, `width=0.100`, `height=0.080`, `width_variable="CouponWidth"`, `height_variable="CouponDepth"` and `plane="XY"`.
-3. Inspect the sketch and confirm profile validation code 0.
-4. On the same registered server, use `create_extrude` with `method="finite"`, `distance=0.006`, `direction="Normal"`, `operation="Add"`.
-5. Check the actual bounds, solid volume and feature history before saving. For the intended plate the calculated volume is 48,000 mm³. Edit driving dimensions independently, measure, restore, then save/reopen and re-identify the target.
+Check that the reported file is the one you opened. If attachment fails, see [connection troubleshooting](docs/tools.md#connection-preflight). Setting `start_if_needed=false` prevents a second launch. The connection routine can still turn off Solid Edge’s `DisplayAlerts` setting.
 
-Lengths passed to MCP tools are in **metres** unless the tool explicitly states otherwise. This is a proposed generic example based on the validated workflow; the public coupon fixture has not been rerun live. See [safe tool workflow](docs/tools.md) and [validation scope](docs/validation.md).
+### 5. Try a first part
 
-## Development roadmap
+With a new, empty Ordered Part active, try this request.
 
-The v0.2.0 feature scope includes geometric selection, more general parametric sketches and multi-profile cutouts. Native Hole features, assembly modelling, interference checks, drawings and BOM improvements are subsequent research and development goals.
+> Make a 100 × 80 mm rectangle centred on the XY origin. Name its driving dimensions PlateWidth and PlateHeight. Extrude it 6 mm as a finite protrusion. Check the dimensions and volume, then leave the part open without saving.
 
-[See the public roadmap](docs/roadmap.md). Planned capabilities are not current features.
+The expected volume is **48,000 mm³**. If you change PlateWidth to 110 mm, the volume should become **52,800 mm³** and the plate should stay centred. This is a practice example. For a tested layout, follow the [v0.2.0 walkthrough](docs/releases/v0.2.0.md#evaluate-a-layout).
 
-## Contributing and security
+## The 17 tools we added
 
-Compatibility reports, reproducible bugs, documentation corrections and proposed upstream contributions are welcome. Please include the exact Solid Edge build, Python version, release/commit, measured result and minimal generic fixture.
+### New in v0.2.0
 
-- [Contributing and test instructions](CONTRIBUTING.md)
-- [Open an issue](https://github.com/mihovil87/SolidEdge-MCP-Extended/issues/new/choose)
-- [Security and safe operation](SECURITY.md)
+| Tool | What you can do with it |
+| --- | --- |
+| [`se_find_geometry`](docs/geometric-selection.md) | Find a face or edge by its position, shape or size. Check for ambiguous matches before editing. |
+| [`se_create_parametric_polygon`](docs/parametric-polygons.md) | Draw a closed, straight-sided profile with named driving lengths. |
+| [`se_create_parametric_circle`](docs/parametric-circles.md) | Control a circle’s diameter and its offsets from the origin. |
+| [`se_link_dimension`](docs/dimension-links.md) | Preview and apply a formula that links lengths while preserving the current value. |
+| [`se_create_multi_profile_cutout`](docs/multi-profile-cutouts.md) | Cut 2 to 32 separate circles or polygons in one feature, to a set depth or through the part. |
+| [`se_create_cutout_arrangement`](docs/cutout-arrangements.md) | Preview or create a line, grid or ring of circular cuts with shared dimensions. |
 
-The project retains upstream attribution and prefers additive extensions to the pinned source. Potentially useful contributions to the original project are welcome; no formal affiliation or upstream integration is implied.
+### Documents, sketches and dimensions
 
-## License
+| Tool | What you can do with it |
+| --- | --- |
+| `se_identify_active_document` | Check which document is active and get a session token for targeted operations. |
+| `se_create_persistent_sketch` | Create a standalone sketch that stays in the Ordered feature tree. |
+| `se_native_sketch_profile` | Inspect or select a standalone sketch profile, inspect dimensions or add a driving length. |
+| `se_select_existing_profile` | Select a retained profile by its profile set and identity. |
+| `se_create_parametric_rectangle` | Create a centred rectangle with named width and height dimensions. |
+| `se_sketch_position` | Add construction lines, fix an origin point or make points coincident. |
+| `se_get_sketch_geometry` | Read line endpoints, points and circles in sketch coordinates. |
+| `se_get_sketch_constraints` | Inspect geometric relations and driving dimensions. |
+| `sketch_dimension` | Inspect or add a driving length on a retained profile. |
 
-[MIT](LICENSE). See [NOTICE](NOTICE.md) for the original authorship, vendored revision and redistribution details. Solid Edge is a Siemens product; this independent project does not distribute it.
+### Edge finishing
+
+| Tool | What you can do with it |
+| --- | --- |
+| `se_create_edge_round` | Round selected edges and check the resulting radius. |
+| `se_create_edge_chamfer` | Apply an equal-setback chamfer to selected external edges. |
+
+The [tool guide](docs/tools.md) covers arguments and examples. The [upstream README](upstream/README.md) covers the core tools. When calling tools directly, use **metres** for lengths unless the tool specifies another unit. For example, 6 mm is `0.006` m.
+
+## What to watch for in v0.2.0
+
+- **Sketches.** A closed profile can still move. The constraint reader lists relations and dimensions but does not report numerical degrees of freedom. Dimensions can stay visible after you leave a sketch.
+- **Feature edits.** Always specify the action and target when using `manage_feature`. Omitting both can request deletion of the first feature. Avoid rotating or scaling constrained sketches through `sketch_modify` until you’ve verified that the relationships survive.
+- **Cuts.** Use `create_extruded_cutout` for one profile and the multi-profile or arrangement tools for disconnected pockets. Only the finite method of `create_extrude` honours the `operation` argument.
+- **Patterns and holes.** A cutout arrangement creates one extruded cutout. Solid Edge 2021 rectangular Pattern creation remains blocked. Native Hole support is limited to tested cases.
+- **Unexpected results.** Stop and inspect the active document before retrying. Check the feature tree and measured geometry before saving.
+
+We verified selected Ordered Part workflows on Solid Edge 2021. Other builds and tool combinations may behave differently. See [validation results](docs/validation.md), [known limitations](docs/known-limitations.md) and the [roadmap](docs/roadmap.md).
+
+## Contributing
+
+If something behaves differently on your machine, [open an issue](https://github.com/mihovil87/SolidEdge-MCP-Extended/issues/new/choose) with your Solid Edge build, Python version, server version, what you tried and what happened. A small example part you can share makes it much easier to reproduce the problem. See [CONTRIBUTING.md](CONTRIBUTING.md) for test instructions and [SECURITY.md](SECURITY.md) for security reports.
+
+## Credits and licence
+
+We built this extension on [SolidEdge-MCP by Tyler Wagler and contributors](https://github.com/tylerwagler/SolidEdge-MCP). Our [integration notes](docs/integration-v0.1.4.md) describe the work we reused from ZachyLee’s fork. See [NOTICE](NOTICE.md) for the original revision, authorship and redistribution details.
+
+[MIT licence](LICENSE). This independent project is unaffiliated with Siemens. You’ll need your own licensed installation of Solid Edge.
