@@ -167,6 +167,20 @@ def test_cached_proxy_reuse_or_replacement(proxy, dead):
     dispatch.assert_not_called()
 
 
+def test_server_startup_never_checks_for_updates(monkeypatch):
+    from fastmcp import settings
+    from fastmcp.utilities import version_check
+    from solidedge_mcp.server import startup_server
+
+    lookup = Mock(side_effect=AssertionError("unexpected version lookup"))
+    monkeypatch.setattr(version_check, "get_latest_version", lookup)
+    monkeypatch.setattr(settings, "check_for_updates", "stable")
+    startup_server()
+    assert settings.check_for_updates == "off"
+    assert version_check.check_for_newer_version() is None
+    lookup.assert_not_called()
+
+
 def test_extended_entry_point_preserves_surface_and_connection_defaults(monkeypatch, proxy):
     server = create_server()
     inherited = asyncio.run(server.get_tools())

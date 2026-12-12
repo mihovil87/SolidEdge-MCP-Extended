@@ -1,4 +1,4 @@
-# SolidEdge-MCP-Extended v0.2.0rc1
+# SolidEdge-MCP-Extended v0.2.0rc2
 
 **AI-assisted native CAD automation for Siemens Solid Edge**
 
@@ -10,7 +10,7 @@
 
 SolidEdge-MCP-Extended is a local Model Context Protocol (MCP) server that lets compatible AI clients work with a licensed installation of Siemens Solid Edge. The goal is to create **native, editable, parametrically controlled CAD models**, not just static geometry.
 
-[Release candidate v0.2.0rc1](docs/releases/v0.2.0rc1.md) adds six tools to the stable interface, for a total of 140. See [tool guidance](docs/tools.md), [linked model validation](docs/integrated-validation.md) and [review scope](docs/releases/v0.2.0-readiness.md). Use a separate directory and client entry for this candidate. Stable v0.1.4 remains available below.
+[Release candidate v0.2.0rc2](docs/releases/v0.2.0rc2.md) adds six tools to the stable interface, for a total of 140. See [tool guidance](docs/tools.md), [linked model validation](docs/integrated-validation.md) and [review scope](docs/releases/v0.2.0-readiness.md). Use a separate directory and client entry for this candidate. Stable v0.1.4 remains available below.
 
 This independent project builds on [Tyler Wagler's SolidEdge-MCP](https://github.com/tylerwagler/SolidEdge-MCP). v0.1.4 registers 123 core tools and eleven custom tools. Selected native Ordered Part workflows were verified on Solid Edge 2021. The original implementation is vendored at revision `49384d030c087c643ca3332eb2134bffe393e84c`; attribution and license details are in [NOTICE](NOTICE.md).
 
@@ -70,7 +70,7 @@ The server uses the local Solid Edge COM API; a running, licensed installation i
 
 ## Compatibility and evidence
 
-On SE2021, v0.2.0rc1 excludes MCP rectangular feature pattern creation. The tool returns a structured unsupported result before native feature creation. Live evidence covers selected workflows and argument variants. [Known limitations](docs/known-limitations.md) · [RC1 release notes](docs/releases/v0.2.0rc1.md)
+On SE2021, v0.2.0rc2 excludes MCP rectangular feature pattern creation. The tool returns a structured unsupported result before native feature creation. Live evidence covers selected workflows and argument variants. [Known limitations](docs/known-limitations.md) · [RC2 release notes](docs/releases/v0.2.0rc2.md)
 
 | Environment | Evidence |
 | --- | --- |
@@ -92,7 +92,7 @@ On the generic AP242 fixture, Solid Edge's reported bounding box extended 0.0025
 - A locally installed, licensed copy of Solid Edge for live CAD operations. Community Edition is a licensed validation target and its non-commercial terms apply. A separate commercial-license probe is unnecessary for connection preflight. Compatibility evidence is specific to the tested build and operations.
 - Run the MCP server and Solid Edge in the same interactive Windows user session at compatible integrity levels. Use the validated 64-bit interpreter and pinned dependencies. A regular shell or sandbox can have a different identity, session, integrity level or interpreter even on the same machine.
 - An MCP client offering local stdio server registration.
-- The RC1 source ZIP and its matching SHA-256 sidecar.
+- The RC2 source ZIP and its matching SHA-256 sidecar.
 
 Python packages are installed separately. Solid Edge and Siemens COM type libraries are supplied by the user's installation. Do not run the server with administrator privileges merely to automate CAD.
 
@@ -105,13 +105,13 @@ Review the source and [security guidance](SECURITY.md) before installing or regi
 Place the ZIP and sidecar together in a fresh directory. Open PowerShell there. Verify the SHA-256 value against the trusted release record before extraction.
 
 ```powershell
-$zip = 'SolidEdge-MCP-Extended-v0.2.0rc1.zip'
+$zip = 'SolidEdge-MCP-Extended-v0.2.0rc2.zip'
 $expected = ((Get-Content "${zip}.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) {
     throw 'Source ZIP checksum mismatch'
 }
 Expand-Archive -LiteralPath $zip -DestinationPath .
-Set-Location SolidEdge-MCP-Extended-v0.2.0rc1
+Set-Location SolidEdge-MCP-Extended-v0.2.0rc2
 ```
 
 ### 2. Install Python dependencies
@@ -131,7 +131,7 @@ The version-pinned requirements include runtime and test dependencies. For offli
 
 Use the [Codex TOML example](examples/codex-config.toml) or [MCP client JSON example](examples/mcp-config.json). Replace the sample path in all three places with your checkout's absolute path. Merge the example into your client's existing configuration; review the client's tool approval and process permissions before starting the server. Do not disable approvals for convenience.
 
-The stdio entry point is `custom/parametric_server.py`. RC1 registers **140 tools**. Keep the example `solidedge-rc1` name distinct from your stable entry. Connect only one writer at a time. For supervised native sketch checks, see [Validate a standalone sketch](docs/tools.md#validate-a-standalone-sketch).
+The stdio entry point is `custom/parametric_server.py`. RC2 registers **140 tools**. Keep the example `solidedge-rc2` name distinct from your stable entry. Connect only one writer at a time. For supervised native sketch checks, see [Validate a standalone sketch](docs/tools.md#validate-a-standalone-sketch).
 
 ### 4. Connect and inspect
 
@@ -143,7 +143,7 @@ The v0.1.1 API retains `start_if_needed=true` as its default for existing caller
 
 ### 5. Try a parametric part
 
-See [RC1 layout previews](docs/releases/v0.2.0rc1.md#evaluate-a-layout) for two non-writing requests.
+See [RC2 layout previews](docs/releases/v0.2.0rc2.md#evaluate-a-layout) for two non-writing requests.
 
 A generic example for a disposable 100 × 80 × 6 mm plate:
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-from fastmcp import FastMCP
+from fastmcp import FastMCP, settings
 
 from solidedge_mcp import __version__
 
@@ -49,6 +49,8 @@ mcp = create_server()
 
 def startup_server(legacy_server: SolidEdgeServer | None = None) -> SolidEdgeServer:
     """Read trusted launcher configuration once for the executable entry point."""
+    # Local CAD workers must not query PyPI when the startup banner is shown.
+    settings.check_for_updates = 'off'
     channel = os.environ.get(CHANNEL_ENV)
     if channel is not None:
         return create_server(preference_channel=channel)

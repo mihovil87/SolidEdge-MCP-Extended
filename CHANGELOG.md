@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0rc1 · 12 December 2026
+## 0.2.0rc2 Â· 12 December 2026
+
+- Disable FastMCP update checks at local server startup and in the example registrations.
+- Update the Windows pins for AnyIO, certifi, cryptography and urllib3, plus typing_extensions for AnyIO. Keep FastMCP and the MCP SDK unchanged.
+
+## 0.2.0rc1 Â· 12 December 2026
 
 [Candidate setup, examples and limitations](docs/releases/v0.2.0rc1.md)
 
@@ -99,7 +104,7 @@ Development prerelease.
 
 ## v0.1.0
 
-- Initial development preview. Vendored Tyler Wagler’s SolidEdge-MCP at `49384d030c087c643ca3332eb2134bffe393e84c` and packaged the existing six additive tools.
+- Initial development preview. Vendored Tyler Waglerâ€™s SolidEdge-MCP at `49384d030c087c643ca3332eb2134bffe393e84c` and packaged the existing six additive tools.
 - Added local stdio configuration examples, pinned Windows/Python 3.13 dependencies, test instructions, and a document-targeting guide.
 - Recorded the live Solid Edge 2021 scope for round, chamfer, and parametric rectangle workflows. Published fixture-independent results.
 - The six tool implementations and their unit tests are unchanged from the validated baseline.

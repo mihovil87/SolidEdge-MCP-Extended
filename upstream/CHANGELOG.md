@@ -2,7 +2,12 @@
 
 Notable changes, newest first. Dates are the day the entry landed on the branch.
 
-## 0.2.0rc1 · 12 December 2026
+## 0.2.0rc2 Â· 12 December 2026
+
+- Disable FastMCP update checks at local server startup and in the example registrations.
+- Update the Windows pins for AnyIO, certifi, cryptography and urllib3, plus typing_extensions for AnyIO. Keep FastMCP and the MCP SDK unchanged.
+
+## 0.2.0rc1 Â· 12 December 2026
 
 - Update the Extended distribution metadata and retain the Solid Edge 2021 rectangular Pattern exclusion.
 - Use native Hole2d placement and profile validation for the scoped through-all route. See the [Extended release notes](../docs/releases/v0.2.0rc1.md) for the six additional tools.
