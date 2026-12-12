@@ -1,0 +1,18 @@
+{
+  "target_token": "replace_with_current_token",
+  "layout": {
+    "kind": "rectangular",
+    "columns": 2,
+    "rows": 2,
+    "pitch_x": 0.03,
+    "pitch_y": 0.03
+  },
+  "prefix": "Array",
+  "diameter": 0.004,
+  "plane": "XY",
+  "direction": "Reverse",
+  "material_thickness": 0.012,
+  "termination": "finite",
+  "depth": 0.006,
+  "action": "preview"
+}

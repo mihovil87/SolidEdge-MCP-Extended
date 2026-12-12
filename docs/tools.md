@@ -1,6 +1,18 @@
 # Custom MCP tools
 
-The eleven custom tools run alongside the 123 core tools. Use the same registered server for rectangle creation, sketch inspection, and Tyler’s `create_extrude`, which consumes the queued profile. Length arguments use metres.
+Release candidate v0.2.0rc1 has seventeen custom tools alongside 123 core tools. See [geometric selection](geometric-selection.md) for the read-only selector and explicit units. Stable v0.1.4 has eleven custom tools. See [native parametric polygons](parametric-polygons.md) for the development tool `se_create_parametric_polygon`. See [native parametric circles](parametric-circles.md) for `se_create_parametric_circle`. Use the same registered server for rectangle, polygon or circle creation, sketch inspection, and Tyler’s `create_extrude`, which consumes the queued profile. Legacy sketch and feature lengths use metres.
+
+## Cutout arrangements
+
+[se_create_cutout_arrangement](cutout-arrangements.md) previews or creates one Ordered cutout with shared diameter and spacing controls for linear, rectangular and circular layouts.
+
+## Multi-profile cutouts
+
+The development tool [se_create_multi_profile_cutout](multi-profile-cutouts.md) creates a single Ordered feature from multiple explicitly positioned loops. See the guide for the tested stock and profile conditions.
+
+## Dimensional dependencies
+
+Use [se_link_dimension](dimension-links.md) to preview and apply a native length formula that preserves the current value. Edit independent sources after linking and verify regeneration.
 
 ## Standalone native Sketch and positioning
 

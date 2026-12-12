@@ -549,7 +549,12 @@ class TestCreateHoleThroughAllEx:
         doc.ProfileSets.Add.return_value = ps
         hole_profile = MagicMock()
         ps.Profiles.Add.return_value = hole_profile
-        result = feature_mgr.create_hole_through_all_ex(0.0, 0.0, 0.01)
+        hole_profile.End.return_value = 0
+        result = feature_mgr.create_hole_through_all_ex(0.012, -0.003, 0.01)
+        hole_profile.Holes2d.Add.assert_called_once_with(0.012, -0.003)
+        hole_profile.Circles2d.AddByCenterRadius.assert_not_called()
+        hole_profile.End.assert_called_once_with(1)
+        assert result["validation_code"] == 0
         assert result["status"] == "created"
         assert result["type"] == "hole_through_all_ex"
         doc.HoleDataCollection.Add.assert_called_once_with(33, 0.01)
@@ -572,9 +577,49 @@ class TestCreateHoleThroughAllEx:
         ps = MagicMock()
         doc.ProfileSets.Add.return_value = ps
         ps.Profiles.Add.return_value = MagicMock()
+        ps.Profiles.Add.return_value.End.return_value = 0
         result = feature_mgr.create_hole_through_all_ex(0.0, 0.0, 0.01, 2)
+        doc.RefPlanes.Item.assert_called_once_with(2)
         assert result["status"] == "created"
         assert result["plane_index"] == 2
+
+    @pytest.mark.parametrize("code", [-103, 1, None, False, "0", 0.0])
+    def test_bad_profile_stops_before_hole_data(self, feature_mgr, managers, code):
+        _, _, doc, _, model, _ = managers
+        profile = doc.ProfileSets.Add.return_value.Profiles.Add.return_value
+        profile.End.return_value = code
+        result = feature_mgr.create_hole_through_all_ex(0, 0, 0.002)
+        assert "error" in result and result["may_have_modified"] is True
+        assert result["validation_code"] == (code if type(code) is int else None)
+        doc.HoleDataCollection.Add.assert_not_called()
+        model.Holes.AddThroughAllEx.assert_not_called()
+        profile.Delete.assert_not_called()
+
+    @pytest.mark.parametrize("failure", ["placement", "end", "data", "feature"])
+    def test_native_failure_is_not_retried(self, feature_mgr, managers, failure):
+        _, _, doc, _, model, _ = managers
+        profile = doc.ProfileSets.Add.return_value.Profiles.Add.return_value
+        profile.End.return_value = 0
+        steps = {
+            "placement": profile.Holes2d.Add,
+            "end": profile.End,
+            "data": doc.HoleDataCollection.Add,
+            "feature": model.Holes.AddThroughAllEx,
+        }
+        steps[failure].side_effect = RuntimeError("native failure")
+        result = feature_mgr.create_hole_through_all_ex(0, 0, 0.002)
+        assert "error" in result and result["may_have_modified"] is True
+        assert result["stage"] == failure
+        for i, method in enumerate(steps.values()):
+            assert method.call_count == int(i <= list(steps).index(failure))
+        profile.Circles2d.AddByCenterRadius.assert_not_called()
+
+    @pytest.mark.parametrize("diameter", [0, -0.002, float("nan"), float("inf")])
+    def test_invalid_diameter_never_starts_profile(self, feature_mgr, managers, diameter):
+        _, _, doc, _, _, _ = managers
+        result = feature_mgr.create_hole_through_all_ex(0, 0, diameter)
+        assert "error" in result
+        doc.ProfileSets.Add.assert_not_called()
 
 
 # ============================================================================

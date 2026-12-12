@@ -1,5 +1,6 @@
 """Hole feature operations."""
 
+import math
 from typing import Any
 
 from solidedge_mcp.backends.errors import error_result
@@ -10,6 +11,7 @@ from ..constants import (
     FaceQueryConstants,
     HoleTypeConstants,
     KeyPointExtentConstants,
+    ProfileValidationConstants,
 )
 from ..logging import get_logger
 from ._base import verify_geometry_on_creators
@@ -597,41 +599,63 @@ class HolesMixin:
         Returns:
             Dict with status and hole info
         """
+        stage = "preflight"
+        validation_code = None
         try:
-            doc = self.doc_manager.get_active_document()
+            if not all(math.isfinite(v) for v in (x, y, diameter)) or diameter <= 0:
+                return {"error": "Use finite coordinates and a positive finite diameter."}
+            doc = self.doc_manager.get_active_document(allow_cached=False)
             models = doc.Models
 
             if models.Count == 0:
                 return {"error": "No base feature exists. Create a base feature first."}
 
             model = models.Item(1)
-            radius = diameter / 2.0
-
-            ps = doc.ProfileSets.Add()
             plane = doc.RefPlanes.Item(plane_index)
+            stage = "profile"
+            ps = doc.ProfileSets.Add()
             profile = ps.Profiles.Add(plane)
-            profile.Circles2d.AddByCenterRadius(x, y, radius)
-            profile.End(0)
+            # Native holes use a placement entity. HoleData owns the diameter.
+            stage = "placement"
+            if profile.Holes2d.Add(x, y) is None:
+                raise RuntimeError("No native Hole2d placement was returned.")
+            stage = "end"
+            code = profile.End(ProfileValidationConstants.igProfileClosed)
+            validation_code = code if type(code) is int else None
+            if validation_code != 0:
+                raise RuntimeError("Native hole profile validation failed.")
 
+            stage = "data"
             hole_data = self._make_hole_data(doc, diameter)
+            if hole_data is None:
+                raise RuntimeError("No native HoleData was returned.")
 
+            stage = "feature"
             holes = model.Holes
-            holes.AddThroughAllEx(
+            hole = holes.AddThroughAllEx(
                 profile,  # Profile
                 DirectionConstants.igRight,  # ProfilePlaneSide
                 hole_data,  # Data
                 False,  # bPhysicalThread
             )
+            if hole is None:
+                raise RuntimeError("No native Hole was returned.")
 
             return {
                 "status": "created",
                 "type": "hole_through_all_ex",
+                "validation_code": validation_code,
                 "position": [x, y],
                 "diameter": diameter,
                 "plane_index": plane_index,
             }
         except Exception as e:
-            return error_result(e)
+            return error_result(
+                e,
+                stage=stage,
+                validation_code=validation_code,
+                may_have_modified=stage != "preflight",
+            )
 
     def create_hole_sync_ex(
         self,

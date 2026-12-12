@@ -100,7 +100,7 @@ def test_inspection_returns_coordinates_construction_and_native_constraints(monk
     relation.GetRelatedObjectCount.return_value = 1
     relation.GetRelatedObject.return_value = (line, -1)
     dim = Mock(Constraint=True, Value=.35, DimensionType=4)
-    profile = Mock(Lines2d=Collection([line]), Points2d=Collection([point]),
+    profile = Mock(Lines2d=Collection([line]), Points2d=Collection([point]), Circles2d=Collection([]),
                    Relations2d=Collection([relation]), Dimensions=Collection([dim]))
     profile.IsConstructionElement.side_effect = lambda obj: obj is point
     doc = Mock()

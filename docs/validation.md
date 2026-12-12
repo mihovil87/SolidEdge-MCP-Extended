@@ -1,5 +1,15 @@
 # Validation scope
 
+## v0.2.0 development
+
+[Stage 7 integrated validation](integrated-validation.md) covers linked stock and cutout changes on a notched plate and a disc. Both the changed and restored designs passed save and reopen checks.
+
+[Stage 6 arrangement validation](cutout-arrangements.md) covered 40 source edits and restorations, 61 measured states and 936 geometric selections across three disposable parts. The archived SE2021 suite passed 3,897 tests with 12 skipped. The standard suite passed 3,832 with 77 skipped. All eight COM audit reports matched the baseline.
+
+[Stage 5 cutout validation](multi-profile-cutouts.md) covers finite and through-all cuts, shared dimensions and save/reopen trials.
+
+See [geometric selection](geometric-selection.md), [native parametric polygons](parametric-polygons.md), [parametric circles](parametric-circles.md) and [dimensional dependencies](dimension-links.md) for scoped results and limitations.
+
 ## v0.1.2
 
 ### Offline regression and interface

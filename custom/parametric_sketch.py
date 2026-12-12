@@ -153,12 +153,12 @@ def inspect_profile(profile_set_index, protrusion_index, model_index):
 
 def se_get_sketch_geometry(profile_set_index: int = 0, protrusion_index: int = 0,
                            model_index: int = 1) -> dict:
-    """Inspect rectangle lines and points in local sketch metres. Select the active profile, a 1-based profile set, or a 1-based protrusion."""
+    """Inspect lines, points and circles in local sketch metres. Select the active profile, a 1-based profile set, or a 1-based protrusion."""
     _, profile = inspect_profile(profile_set_index, protrusion_index, model_index)
-    return read_profile_geometry(profile)
+    return read_profile_geometry(profile, include_circles=True)
 
 
-def read_profile_geometry(profile):
+def read_profile_geometry(profile, *, include_circles=False):
     lines = []
     for index, obj in enumerate(items(profile.Lines2d), 1):
         line = gencache.EnsureDispatch(obj)
@@ -169,7 +169,15 @@ def read_profile_geometry(profile):
         point = gencache.EnsureDispatch(obj)
         points.append(dict(index=index, coordinates=list(point.GetPoint()),
                            construction=bool(profile.IsConstructionElement(point))))
-    return dict(units="m", coordinate_system="sketch", lines=lines, points=points)
+    result = dict(units="m", coordinate_system="sketch", lines=lines, points=points)
+    if include_circles:
+        result["circles"] = []
+        for index, obj in enumerate(items(profile.Circles2d), 1):
+            circle = gencache.EnsureDispatch(obj)
+            result["circles"].append(dict(index=index, center=list(circle.GetCenterPoint()),
+                                          radius=circle.Radius,
+                                          construction=bool(profile.IsConstructionElement(circle))))
+    return result
 
 
 def related_objects(relation):
@@ -187,14 +195,17 @@ def related_objects(relation):
 
 def se_get_sketch_constraints(profile_set_index: int = 0, protrusion_index: int = 0,
                               model_index: int = 1) -> dict:
-    """Read native geometric relations and driving dimensions of the selected rectangle profile."""
+    """Read native geometric relations and driving dimensions of the selected profile."""
     doc, profile = inspect_profile(profile_set_index, protrusion_index, model_index)
-    return read_profile_constraints(doc, profile)
+    return read_profile_constraints(doc, profile, include_circles=True)
 
 
-def read_profile_constraints(doc, profile):
+def read_profile_constraints(doc, profile, *, include_circles=False):
+    collections = [("line", profile.Lines2d), ("point", profile.Points2d)]
+    if include_circles:
+        collections.append(("circle", profile.Circles2d))
     elements = [(identity(obj), kind, index)
-                for kind, collection in (("line", profile.Lines2d), ("point", profile.Points2d))
+                for kind, collection in collections
                 for index, obj in enumerate(items(collection), 1)]
     relations = []
     for obj in items(profile.Relations2d):

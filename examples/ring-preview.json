@@ -1,0 +1,15 @@
+{
+  "target_token": "replace_with_current_token",
+  "layout": {
+    "kind": "circular",
+    "count": 6,
+    "radius": 0.02
+  },
+  "prefix": "Array",
+  "diameter": 0.004,
+  "plane": "XY",
+  "direction": "Reverse",
+  "material_thickness": 0.012,
+  "termination": "through_all",
+  "action": "preview"
+}

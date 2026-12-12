@@ -1,13 +1,13 @@
 {
   "mcpServers": {
-    "solidedge-custom": {
-      "command": "C:/Projects/SolidEdge-MCP-Extended/.venv/Scripts/python.exe",
+    "solidedge-rc1": {
+      "command": "C:/Projects/SolidEdge-MCP-Extended-v0.2.0rc1/.venv/Scripts/python.exe",
       "args": [
         "-B",
-        "C:/Projects/SolidEdge-MCP-Extended/custom/parametric_server.py"
+        "C:/Projects/SolidEdge-MCP-Extended-v0.2.0rc1/custom/parametric_server.py"
       ],
       "env": {
-        "PYTHONPATH": "C:/Projects/SolidEdge-MCP-Extended/upstream/src"
+        "PYTHONPATH": "C:/Projects/SolidEdge-MCP-Extended-v0.2.0rc1/upstream/src"
       }
     }
   }

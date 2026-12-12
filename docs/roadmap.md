@@ -11,7 +11,7 @@ This roadmap describes the intended direction of SolidEdge-MCP-Extended. All fut
 | v0.1.4rc1 | Release-candidate qualification of the frozen v0.1.4 feature set | Live testing concluded |
 | v0.1.4rc3 | SE2021 support scope excludes MCP rectangular pattern creation and preserves the 134-tool interface | Final release candidate accepted |
 | v0.1.4 | Stable metadata and package prepared from accepted rc3 | Released; stable deployment and read-only smoke test accepted on SE2021 |
-| v0.2.0 | Geometric selection, advanced native parametric sketches, shared driving variables, multi-profile cutouts | Planned |
+| v0.2.0 | Geometric selection, advanced native parametric sketches, shared driving variables, multi-profile cutouts | [Integrated development validation passed](integrated-validation.md). [RC1 under evaluation](releases/v0.2.0rc1.md) |
 | v0.3.0 | Native Hole features, including investigation of simple holes, counterbores, countersinks and thread specifications | Planned research |
 | v0.4.0 | Assembly relationships, component verification and interference detection | Planned |
 | v0.5.0 | Native engineering drawings, dimension retrieval, BOM and drawing updates | Planned |
@@ -26,7 +26,7 @@ Live validation verified native standalone Sketch persistence, centred sketch an
 
 RC1 live regression testing has concluded. The rc2 Ground readback passed, and the native pattern invocation continued to fail on SE2021. The approved v0.1.4rc3 scope excludes that route and retains unresolved SE2021-020 for v0.2. The targeted live rejection passed. Stable deployment and public publication completed on 8 December 2026. See the [v0.1.4 release](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.1.4) and [readiness record](releases/v0.1.4-readiness.md). The released tag remains immutable. Remaining enhancements and untested variants stay deferred to future versions and deployment maintenance.
 
-## Next: v0.2.0
+## v0.2.0 release candidate
 
 - Geometric face and edge selection by measured properties, with ambiguity handling.
 - Parametric polygons and circles using native driving dimensions.
@@ -37,7 +37,7 @@ RC1 live regression testing has concluded. The rc2 Ground readback passed, and t
 
 Circular cutouts are native **ExtrudedCutout** features, not necessarily native **Hole** features. Native Hole development is a separate investigation. Existing upstream tools will be reused wherever suitable; an exposed tool is not necessarily a supported method on every version.
 
-SE2021-020 remains an unresolved native rectangular-pattern invocation failure, not a corrected feature. Investigate it within v0.2 using isolated fixtures and preserve the v0.1.4 compatibility exclusion until a replacement is qualified. Continue the existing sequence with geometric selection first, followed by parametric polygons, circles, shared variables, multi-profile cutouts, circular arrangements and integrated validation.
+SE2021-020 remains an unresolved native rectangular-pattern invocation failure, not a corrected feature. Investigate it within v0.2 using isolated fixtures and preserve the v0.1.4 compatibility exclusion until a replacement is qualified. See the [Stage 8 review](releases/v0.2.0-readiness.md) for the current scope.
 
 ## v2.0.0 — Small AI Compatibility
 

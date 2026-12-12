@@ -1,4 +1,8 @@
-# Known limitations for v0.1.4
+# Known limitations for v0.2.0rc1
+
+The [release candidate](releases/v0.2.0rc1.md) registers 140 tools. The [integrated workflows](integrated-validation.md) cover selected Ordered Parts. SE2021-020 remains excluded and the following stable limitations still apply unless a narrower case has separate evidence.
+
+## v0.1.4 baseline
 
 The release scope is based on evidence from Solid Edge 2021 Community Edition build 221.00.00.114. The candidate registers 134 tools. Live acceptance covers selected operations and argument combinations. Each other registered route needs its own evidence.
 

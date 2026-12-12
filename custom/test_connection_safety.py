@@ -179,13 +179,19 @@ def test_extended_entry_point_preserves_surface_and_connection_defaults(monkeypa
     server.run.assert_called_once_with()
 
     tools = asyncio.run(server.get_tools())
-    assert len(tools) == 134
+    assert len(tools) == 140
     assert all(tools[name] is tool for name, tool in inherited.items())
     assert set(tools) - set(inherited) == {
         "se_identify_active_document",
+        "se_find_geometry",
         "se_create_edge_round",
         "se_create_edge_chamfer",
         "se_create_parametric_rectangle",
+        "se_create_parametric_polygon",
+        "se_create_parametric_circle",
+        "se_create_cutout_arrangement",
+        "se_create_multi_profile_cutout",
+        "se_link_dimension",
         "se_get_sketch_geometry",
         "se_get_sketch_constraints",
         "sketch_dimension",
@@ -215,7 +221,7 @@ def test_extended_entry_point_preserves_surface_and_connection_defaults(monkeypa
             assert properties["action"]["default"] == "connect"
             assert properties["action"]["enum"] == ["connect", "disconnect", "quit", "activate"]
             assert properties["start_if_needed"]["default"] is True
-            assert len(listed) == 134
+            assert len(listed) == 140
             dimension_tool = next(tool for tool in listed if tool.name == "sketch_dimension")
             dimension_properties = dimension_tool.inputSchema["properties"]
             assert dimension_properties["action"]["enum"] == ["inspect", "add_length"]

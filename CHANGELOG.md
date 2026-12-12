@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0rc1 · 12 December 2026
+
+[Candidate setup, examples and limitations](docs/releases/v0.2.0rc1.md)
+
+- Add eleven cross-stage regression cases and document [integrated validation](docs/integrated-validation.md) of parametric stock and cutouts through regeneration and native save and reopen cycles.
+
+- Add [se_create_cutout_arrangement](docs/cutout-arrangements.md) with preview and shared driving dimensions for linear, rectangular and circular layouts.
+
+- Add `se_create_multi_profile_cutout` using one shared profile set and measured removal. Extend verified planar sampling for perforated faces. See [Stage 5 validation](docs/multi-profile-cutouts.md).
+
+- Add `se_link_dimension` with dependency preview, formula and unit checks, cycle detection and verified native length links. See [Stage 4 validation](docs/dimension-links.md).
+
+- Add `se_create_parametric_circle` with native diameter and centre offsets, extend circle inspection and share profile safeguards with polygons. See [live validation](docs/parametric-circles.md).
+
+- Add `se_create_parametric_polygon` for corner-anchored Ordered profiles. Match perimeter and construction lines independently of native enumeration order. See [seven live fixtures and limitations](docs/parametric-polygons.md).
+
+- Add read-only geometric discovery for single-solid Ordered Parts, including physical-edge grouping and explicit ambiguity handling.
+- Use native Hole2d placement and require successful profile validation for through_all_ex.
+- Document scoped live measurements and limitations in [geometric selection](docs/geometric-selection.md).
+
 ## 0.1.4
 
 - Promote the accepted v0.1.4rc3 implementation with stable metadata and scoped Solid Edge 2021 release documentation.
