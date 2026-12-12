@@ -1,5 +1,5 @@
-Authlib==1.6.7
-PyJWT==2.11.0
+Authlib==1.9.11
+PyJWT==2.15.1
 PyYAML==6.0.3
 Pygments==2.19.2
 annotated-doc==0.0.4
@@ -40,6 +40,7 @@ jsonref==1.1.0
 jsonschema-path==0.3.4
 jsonschema-specifications==2025.9.1
 jsonschema==4.26.0
+joserfc==1.8.0
 keyring==25.7.0
 librt==0.7.8
 lupa==2.6

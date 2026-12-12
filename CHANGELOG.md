@@ -1,11 +1,16 @@
 # Changelog
 
-## 0.2.0rc2 Â· 12 December 2026
+## 0.2.0rc3 · 12 December 2026
+
+- Update Authlib to 1.9.11 and PyJWT to 2.15.1. Pin Authlib's new joserfc dependency at 1.8.0.
+- Retain the RC2 FastMCP update-check setting, MCP interfaces and CAD implementation.
+
+## 0.2.0rc2 · 12 December 2026
 
 - Disable FastMCP update checks at local server startup and in the example registrations.
 - Update the Windows pins for AnyIO, certifi, cryptography and urllib3, plus typing_extensions for AnyIO. Keep FastMCP and the MCP SDK unchanged.
 
-## 0.2.0rc1 Â· 12 December 2026
+## 0.2.0rc1 · 12 December 2026
 
 [Candidate setup, examples and limitations](docs/releases/v0.2.0rc1.md)
 
