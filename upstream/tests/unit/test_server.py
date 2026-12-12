@@ -46,7 +46,7 @@ class TestRegistration:
             assert needle in text
 
     def test_every_tool_has_annotations_and_tags(self, mcp):
-        tools = _run(mcp.get_tools())
+        tools = {item.name: item for item in _run(mcp.list_tools())}
         assert len(tools) >= 100
         missing_annotations = [n for n, t in tools.items() if t.annotations is None]
         missing_tags = [n for n, t in tools.items() if not t.tags]
@@ -56,7 +56,7 @@ class TestRegistration:
         assert unknown_tags == set()
 
     def test_read_only_and_destructive_hints_are_populated(self, mcp):
-        tools = _run(mcp.get_tools())
+        tools = {item.name: item for item in _run(mcp.list_tools())}
         read_only = [n for n, t in tools.items() if t.annotations and t.annotations.readOnlyHint]
         destructive = [
             n for n, t in tools.items() if t.annotations and t.annotations.destructiveHint
@@ -66,7 +66,7 @@ class TestRegistration:
         assert not (set(read_only) & set(destructive))
 
     def test_tools_run_on_com_thread(self, mcp):
-        tools = _run(mcp.get_tools())
+        tools = {item.name: item for item in _run(mcp.list_tools())}
         management = {"inspect_templates", "update_template_preference"}
         assert {name for name, tool in tools.items() if isinstance(tool, _ManagementTool)} == (
             management
@@ -79,8 +79,8 @@ class TestRegistration:
             assert getattr(fn, "__wrapped__", None) is not None, tool.name
 
     def test_resources_and_guides(self, mcp):
-        resources = _run(mcp.get_resources())
-        templates = _run(mcp.get_resource_templates())
+        resources = {str(item.uri): item for item in _run(mcp.list_resources())}
+        templates = {item.uri_template: item for item in _run(mcp.list_resource_templates())}
         assert len(resources) + len(templates) == 56  # 54 data + 2 guides
         assert "solidedge://templates/preferences" in resources
         assert "solidedge://guide/workflows" in resources
@@ -92,7 +92,7 @@ class TestRegistration:
                 assert res.mime_type == "application/json", uri
 
     def test_prompts_registered(self, mcp):
-        prompts = _run(mcp.get_prompts())
+        prompts = {item.name: item for item in _run(mcp.list_prompts())}
         assert {
             "new_part",
             "design_review",

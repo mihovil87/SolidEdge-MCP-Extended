@@ -1,6 +1,6 @@
 # Custom MCP tools
 
-Release candidate v0.2.0rc3 has seventeen custom tools alongside 123 core tools. See [geometric selection](geometric-selection.md) for the read-only selector and explicit units. Stable v0.1.4 has eleven custom tools. See [native parametric polygons](parametric-polygons.md) for the development tool `se_create_parametric_polygon`. See [native parametric circles](parametric-circles.md) for `se_create_parametric_circle`. Use the same registered server for rectangle, polygon or circle creation, sketch inspection, and Tyler’s `create_extrude`, which consumes the queued profile. Legacy sketch and feature lengths use metres.
+Release candidate v0.2.0rc4 has seventeen custom tools alongside 123 core tools. See [geometric selection](geometric-selection.md) for the read-only selector and explicit units. Stable v0.1.4 has eleven custom tools. See [native parametric polygons](parametric-polygons.md) for the development tool `se_create_parametric_polygon`. See [native parametric circles](parametric-circles.md) for `se_create_parametric_circle`. Use the same registered server for rectangle, polygon or circle creation, sketch inspection, and Tyler’s `create_extrude`, which consumes the queued profile. Legacy sketch and feature lengths use metres.
 
 ## Cutout arrangements
 

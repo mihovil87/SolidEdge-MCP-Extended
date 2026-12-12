@@ -37,6 +37,8 @@ def create_server(*, preference_channel: str | None = None) -> SolidEdgeServer:
         "Solid Edge MCP Server",
         instructions=SERVER_INSTRUCTIONS,
         version=__version__,
+        # Preserve named definitions and discriminator mappings for CAD unions.
+        dereference_schemas=False,
         website_url="https://github.com/tylerwagler/SolidEdge-MCP",
     )
     server.preference_provider = provider

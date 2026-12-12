@@ -183,18 +183,26 @@ def test_server_startup_never_checks_for_updates(monkeypatch):
 
 def test_extended_entry_point_preserves_surface_and_connection_defaults(monkeypatch, proxy):
     server = create_server()
-    inherited = asyncio.run(server.get_tools())
-    inherited_resources = asyncio.run(server.get_resources())
-    inherited_templates = asyncio.run(server.get_resource_templates())
-    inherited_prompts = asyncio.run(server.get_prompts())
+    inherited = {item.name: item for item in asyncio.run(server.list_tools())}
+    inherited_resources = asyncio.run(server.list_resources())
+    inherited_templates = asyncio.run(server.list_resource_templates())
+    inherited_prompts = asyncio.run(server.list_prompts())
     monkeypatch.setattr(extension, "mcp", server)
     monkeypatch.setattr(server, "run", Mock())
     runpy.run_path(str(Path(__file__).with_name("parametric_server.py")), run_name="__main__")
     server.run.assert_called_once_with()
 
-    tools = asyncio.run(server.get_tools())
+    tools = {item.name: item for item in asyncio.run(server.list_tools())}
     assert len(tools) == 140
-    assert all(tools[name] is tool for name, tool in inherited.items())
+    # FastMCP 3 can copy components when listing them. Check the actual handlers.
+    for name, original in inherited.items():
+        current = tools[name]
+        assert current == original, name
+        if hasattr(original, "fn"):
+            assert current.fn is original.fn, name
+        else:
+            assert current.handler is original.handler, name
+            assert current.adapter is original.adapter, name
     assert set(tools) - set(inherited) == {
         "se_identify_active_document",
         "se_find_geometry",
@@ -214,9 +222,9 @@ def test_extended_entry_point_preserves_surface_and_connection_defaults(monkeypa
         "se_native_sketch_profile",
         "se_sketch_position",
     }
-    assert inherited_resources == asyncio.run(server.get_resources())
-    assert inherited_templates == asyncio.run(server.get_resource_templates())
-    assert inherited_prompts == asyncio.run(server.get_prompts())
+    assert inherited_resources == asyncio.run(server.list_resources())
+    assert inherited_templates == asyncio.run(server.list_resource_templates())
+    assert inherited_prompts == asyncio.run(server.list_prompts())
 
     _, attach, dispatch = proxy
     attach.side_effect = com_error(UNAVAILABLE)
@@ -236,6 +244,14 @@ def test_extended_entry_point_preserves_surface_and_connection_defaults(monkeypa
             assert properties["action"]["enum"] == ["connect", "disconnect", "quit", "activate"]
             assert properties["start_if_needed"]["default"] is True
             assert len(listed) == 140
+            assert connection_tool.inputSchema["additionalProperties"] is False
+            layout_tool = next(t for t in listed if t.name == "se_create_cutout_arrangement")
+            schema = layout_tool.inputSchema
+            mapping = schema["properties"]["layout"]["discriminator"]["mapping"]
+            assert set(mapping) == {"circular", "linear", "rectangular"}
+            for ref in mapping.values():
+                assert ref.startswith("#/$defs/")
+                assert ref.split("/")[-1] in schema["$defs"]
             dimension_tool = next(tool for tool in listed if tool.name == "sketch_dimension")
             dimension_properties = dimension_tool.inputSchema["properties"]
             assert dimension_properties["action"]["enum"] == ["inspect", "add_length"]

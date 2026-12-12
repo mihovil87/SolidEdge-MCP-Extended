@@ -1,13 +1,13 @@
-[mcp_servers.solidedge-rc3]
-command = 'C:\Projects\SolidEdge-MCP-Extended-v0.2.0rc3\.venv\Scripts\python.exe'
-args = ["-B", 'C:\Projects\SolidEdge-MCP-Extended-v0.2.0rc3\custom\parametric_server.py']
+[mcp_servers.solidedge-rc4]
+command = 'C:\Projects\SolidEdge-MCP-Extended-v0.2.0rc4\.venv\Scripts\python.exe'
+args = ["-B", 'C:\Projects\SolidEdge-MCP-Extended-v0.2.0rc4\custom\parametric_server.py']
 
-[mcp_servers.solidedge-rc3.env]
+[mcp_servers.solidedge-rc4.env]
 FASTMCP_CHECK_FOR_UPDATES = "off"
-PYTHONPATH = 'C:\Projects\SolidEdge-MCP-Extended-v0.2.0rc3\upstream\src'
+PYTHONPATH = 'C:\Projects\SolidEdge-MCP-Extended-v0.2.0rc4\upstream\src'
 
-[mcp_servers.solidedge-rc3.tools.manage_connection]
+[mcp_servers.solidedge-rc4.tools.manage_connection]
 approval_mode = "approve"
 
-[mcp_servers.solidedge-rc3.tools.close_document]
+[mcp_servers.solidedge-rc4.tools.close_document]
 approval_mode = "approve"

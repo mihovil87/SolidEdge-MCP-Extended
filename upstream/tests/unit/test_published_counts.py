@@ -29,9 +29,9 @@ CLAUDE = ROOT / "CLAUDE.md"
 @pytest.fixture(scope="module")
 def registered():
     mcp = create_server()
-    tools = asyncio.run(mcp.get_tools())
-    resources = asyncio.run(mcp.get_resources())
-    templates = asyncio.run(mcp.get_resource_templates())
+    tools = {item.name: item for item in asyncio.run(mcp.list_tools())}
+    resources = {str(item.uri): item for item in asyncio.run(mcp.list_resources())}
+    templates = {item.uri_template: item for item in asyncio.run(mcp.list_resource_templates())}
     guides = [k for k in resources if "/guide/" in str(k)]
     return {
         "tools": len(tools),

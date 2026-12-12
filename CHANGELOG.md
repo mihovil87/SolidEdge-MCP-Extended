@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0rc4 · 12 December 2026
+
+- Migrate local stdio to FastMCP 3.4.14 and refresh the Windows dependency list.
+- Preserve named schema definitions and discriminator mappings. Tool schemas explicitly disallow undeclared fields.
+- Use the FastMCP 3 listing APIs in registration tests and the live sweep. Keep update checks disabled.
+
 ## 0.2.0rc3 · 12 December 2026
 
 - Update Authlib to 1.9.11 and PyJWT to 2.15.1. Pin Authlib's new joserfc dependency at 1.8.0.
