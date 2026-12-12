@@ -8,6 +8,11 @@
 [![Validation](https://img.shields.io/badge/live%20validation-Solid%20Edge%202021-blue)](docs/validation.md)
 [![M8ven Score](https://m8ven.ai/badge/mcp/mihovil87/solidedge-mcp-extended)](https://m8ven.ai/mcp/mihovil87/solidedge-mcp-extended?s=readme)
 
+> [!TIP]
+> **Latest stable release · [v0.2.0](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/latest)**
+>
+> **[Download the v0.2.0 ZIP](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip)** · [SHA-256 checksum](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip.sha256) · [Quick start](#quick-start) · [Release notes](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0)
+
 SolidEdge-MCP-Extended is a local Model Context Protocol (MCP) server that lets compatible AI clients work with a licensed installation of Siemens Solid Edge. The goal is to create **native, editable, parametrically controlled CAD models**, not just static geometry.
 
 [Version 0.2.0](docs/releases/v0.2.0.md) adds six tools for finding geometry, building parametric profiles, linking dimensions and creating cutout arrangements. See the [tool reference](docs/tools.md) and [validation scope](docs/validation.md).
@@ -16,7 +21,7 @@ This independent project builds on [Tyler Wagler's SolidEdge-MCP](https://github
 
 > **Compatibility.** Per-tool compatibility varies by Solid Edge release. This is not a security-certified product or a Siemens-endorsed project.
 
-[v0.2.0 release](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0) · [Stable source ZIP](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip) · [Stable SHA-256](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip.sha256) · [Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
+[Tool reference](docs/tools.md) · [Validation](docs/validation.md) · [Roadmap](docs/roadmap.md) · [Security](SECURITY.md)
 
 ## What is extended?
 
@@ -28,7 +33,7 @@ This independent project builds on [Tyler Wagler's SolidEdge-MCP](https://github
 | Rectangular sketches | Basic rectangle and geometric constraints | Centred native rectangle with two named driving dimensions |
 | Sketch inspection | Existing sketch queries | Geometry, native relations and driving dimension inspection, including supported consumed extrusion profiles |
 
-The six new tools are:
+The original v0.1.0 release introduced these six tools:
 
 | Tool | Purpose |
 | --- | --- |
