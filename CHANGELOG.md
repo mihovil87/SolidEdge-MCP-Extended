@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 · 12 December 2026
+
+- Add geometric selection, native parametric polygons and circles, linked lengths, multi-profile cutouts and cutout arrangements. The extended server exposes 140 tools.
+- Retain the RC6 modelling implementation and Windows dependency pins. FastMCP update checks remain disabled.
+- Exclude native rectangular Pattern creation on SE2021. Preserve the historical FIX-002 and FIX-003 references and keep issue 1 open.
+
 ## 0.2.0rc6 · 12 December 2026
 
 - Update seven dependencies to address the remaining eight advisories in the RC5 Windows scan.

@@ -1,10 +1,14 @@
-# Known limitations for v0.2.0rc6
+# Known limitations for v0.2.0
 
-The [release candidate](releases/v0.2.0rc6.md) registers 140 tools. The [integrated workflows](integrated-validation.md) cover selected Ordered Parts. SE2021-020 remains excluded and the following stable limitations still apply unless a narrower case has separate evidence.
+The [release](releases/v0.2.0.md) registers 140 tools. The [integrated workflows](integrated-validation.md) cover selected Ordered Parts. SE2021-020 remains excluded and the following stable limitations still apply unless a narrower case has separate evidence.
+
+## Historical fixture differences
+
+[Issue 1](https://github.com/mihovil87/SolidEdge-MCP-Extended/issues/1) remains open. FIX-002 and FIX-003 differ from the historical reference files by trailing zero bytes. The release review accepted this documented discrepancy for v0.2.0 and retained the original references. The cause and native functional equivalence remain unverified. The RC6 trials used new disposable parts.
 
 ## v0.1.4 baseline
 
-The release scope is based on evidence from Solid Edge 2021 Community Edition build 221.00.00.114. The candidate registers 134 tools. Live acceptance covers selected operations and argument combinations. Each other registered route needs its own evidence.
+The release scope is based on evidence from Solid Edge 2021 Community Edition build 221.00.00.114. Version 0.1.4 registers 134 tools. Live acceptance covers selected operations and argument combinations. Each other registered route needs its own evidence.
 
 The classifications below distinguish an observed defect, a compatibility exclusion, a successful but limited workflow, and a route whose behavior remains untested. The final v0.1.4rc3 candidate passed the targeted live rejection check on build 221.00.00.114. The guard returned unsupported before native pattern dispatch. The existing seed, geometry, topology, volume and document state remained unchanged.
 

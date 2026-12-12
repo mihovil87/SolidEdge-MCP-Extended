@@ -1,5 +1,11 @@
 # Validation scope
 
+## v0.2.0 release evidence
+
+The [v0.2.0 release](releases/v0.2.0.md) uses the RC6 modelling code and Windows dependency pins. RC6 passed a fresh live regression on Solid Edge 2021 build 221.00.00.114. The notched plate passed 23 measured states and 402 geometry selections. The disc passed 19 states and 381 selections. Both parts passed two save and reopen cycles. All 30 links and 28 edits or restorations matched the expected results. Independent checks of geometry, mass properties and variable tables agreed with Stage 7 and RC1 within tolerance.
+
+RC6 passed 3,844 standard tests with 77 skipped and 3,909 tests with 12 skipped using the SE2021 reference. These are alternative runs of overlapping tests. Eight COM audit reports matched their prior baselines. Live qualification covers these two workflows on the stated build.
+
 ## v0.2.0 development
 
 [Stage 7 integrated validation](integrated-validation.md) covers linked stock and cutout changes on a notched plate and a disc. Both the changed and restored designs passed save and reopen checks.

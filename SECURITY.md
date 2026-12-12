@@ -2,7 +2,7 @@
 
 ## Security status and trust boundary
 
-SolidEdge-MCP-Extended is an early development preview, not a security-certified application. Published source, a pinned upstream revision, version-pinned dependencies and a release checksum help with review and repeatability. They do not prove the absence of malicious code or vulnerabilities. A comprehensive source, dependency and runtime security audit has not been completed.
+SolidEdge-MCP-Extended is a local CAD automation server without independent security certification. Published source, a pinned upstream revision, version-pinned dependencies and a release checksum help with review and repeatability. They do not prove the absence of malicious code or vulnerabilities. A comprehensive source, dependency and runtime security audit has not been completed.
 
 A local stdio MCP server is executable software. Python startup hooks, imported modules, initialization functions and dependencies can run **before the first tool call**. Tool approval dialogs, MCP annotations and custom document tokens do not sandbox or authenticate the process.
 
