@@ -1,4 +1,15 @@
-# Known limitations for v0.2.0
+# Known limitations
+
+## v0.3.0rc2 scope
+
+The [native Hole extension](native-holes.md) targets a writable, single-model Ordered Part. It uses the active document. Check the target and place the reference plane at the intended entry surface. Avoid switching documents while a tool runs. A healthy feature and a net volume decrease alone cannot establish full recess depth, edge clearance or machining suitability.
+
+- Catalog lookup covers ISO Metric simple holes and recesses, plus metric M threads in the seven listed SE2021 workbooks. A size match does not establish fit, tolerances or suitability. Pipe and specialty threads, external threads and custom catalog locations are outside this scope.
+- The extended route supports finite and selected through-all cases. It does not add body selection, assembly features, Synchronous operations, mixed hole treatments or native pattern creation. Existing legacy methods keep their prior behavior.
+- Driving lengths use positive magnitudes. Zero offsets stay on their axes. Position changes were measured on the tested profiles. No numerical solver freedom count was obtained.
+- A failed call can leave a profile, HoleData or a Hole. Inspect the part before retrying. [Recovery tests](native-hole-validation.md) include a zero-volume-change failure that still modified the tree.
+
+## Stable v0.2.0 scope
 
 The [release](releases/v0.2.0.md) registers 140 tools. The [integrated workflows](integrated-validation.md) cover selected Ordered Parts. SE2021-020 remains excluded and the following stable limitations still apply unless a narrower case has separate evidence.
 
@@ -45,7 +56,7 @@ The classifications below distinguish an observed defect, a compatibility exclus
 | File exchange | Earlier supervised AP214/AP242 Part import in the recorded template modes and any exact exchange scope in the validation evidence | Different template modes, broader formats, alternate STEP/STL arguments and unmeasured release-specific routes. A response alone does not establish output units or round-trip equivalence |
 | Sheet Metal, Draft and advanced features | Offline dispatch and type-library checks where documented | Live coverage for advanced Sheet Metal, Draft associations and drawings, multi-body features, advanced surfacing and many inherited tool variants remains untested. See the matrix before treating a registered route as supported |
 
-The roadmap places advanced modelling and selection in v0.2, native Hole research in v0.3, Assembly development in v0.4, Draft in v0.5, broader physical-property and interoperability work in v0.6, and Synchronous research in v0.7. These are milestones for planning. Prioritized fixture work and confirmed future coverage may change.
+The [roadmap](roadmap.md) distinguishes stable features, the current development freeze and later targets.
 
 ## Additional diagnostic limits
 

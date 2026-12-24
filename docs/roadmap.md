@@ -12,7 +12,7 @@ This roadmap describes the intended direction of SolidEdge-MCP-Extended. All fut
 | v0.1.4rc3 | SE2021 support scope excludes MCP rectangular pattern creation and preserves the 134-tool interface | Final release candidate accepted |
 | v0.1.4 | Stable metadata and package prepared from accepted rc3 | Released; stable deployment and read-only smoke test accepted on SE2021 |
 | v0.2.0 | Geometric selection, advanced native parametric sketches, shared driving variables, multi-profile cutouts | [Integrated development validation passed](integrated-validation.md). [v0.2.0 release notes](releases/v0.2.0.md) |
-| v0.3.0 | Native Hole features, including investigation of simple holes, counterbores, countersinks and thread specifications | Planned research |
+| v0.3.0 | Native Ordered Part holes, driving dimensions and metric M threads | [Development scope frozen](native-hole-validation.md). [RC2 adds ISO Metric clearance and recess selection](releases/v0.3.0rc2.md) |
 | v0.4.0 | Assembly relationships, component verification and interference detection | Planned |
 | v0.5.0 | Native engineering drawings, dimension retrieval, BOM and drawing updates | Planned |
 | v0.6.0 | Physical properties, interoperability and wider compatibility checks | Planned |
@@ -35,9 +35,13 @@ RC1 live regression testing has concluded. The rc2 Ground readback passed, and t
 - Parametric linear, rectangular and circular cutout arrangements.
 - Measured regeneration, persistence and regression tests.
 
-Circular cutouts are native **ExtrudedCutout** features, not necessarily native **Hole** features. Native Hole development is a separate investigation. Existing upstream tools will be reused wherever suitable; an exposed tool is not necessarily a supported method on every version.
+The v0.2.0 cutout arrangements create **ExtrudedCutout** features. The v0.3.0 development branch extends the existing **create_hole** tool to create native Hole features.
 
 SE2021-020 remains open. The [v0.2.0 release scope](releases/v0.2.0.md) excludes native rectangular Pattern creation on SE2021. Retain the guard until a replacement is qualified.
+
+## v0.3.0 development freeze
+
+The [native Hole guide](native-holes.md) covers finite and through-all holes, recesses, drill points, tapers, driven positions and metric tapped holes. The frozen scope covers selected workflows on Solid Edge 2021. RC2 extends RC1 with ISO Metric catalog selection for simple and recessed holes. Stable v0.2.0 remains available.
 
 ## v2.0.0 — Small AI Compatibility
 

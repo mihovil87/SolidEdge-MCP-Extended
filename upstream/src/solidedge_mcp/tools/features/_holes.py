@@ -2,6 +2,7 @@
 
 from typing import Any, Literal
 
+from solidedge_mcp.backends.features import _native_hole
 from solidedge_mcp.backends.validation import validate_numerics
 from solidedge_mcp.managers import feature_manager
 
@@ -29,16 +30,132 @@ def create_hole(
     plane_index: int = 1,
     from_plane_index: int = 0,
     to_plane_index: int = 0,
+    hole_type: Literal["regular", "counterbore", "countersink", "pointed", "tapered", "tapped"]
+    | None = None,
+    recess_diameter: float | None = None,
+    counterbore_depth: float | None = None,
+    countersink_angle: float | None = None,
+    bottom_angle: float | None = None,
+    depth_reference: Literal["shoulder", "tip"] | None = None,
+    taper_angle: float | None = None,
+    taper_ratio: float | None = None,
+    taper_r: float | None = None,
+    taper_l: float | None = None,
+    taper_reference: Literal["top", "bottom"] | None = None,
+    thread_description: str | None = None,
+    thread_minor_diameter: float | None = None,
+    thread_depth: float | None = None,
+    drive_position: bool = False,
+    thread_size: str | None = None,
+    physical_thread: bool = False,
+    thread_standard: Literal[
+        "ISO Metric",
+        "ANSI Metric",
+        "DIN Metric",
+        "GB Metric",
+        "GOST Metric",
+        "JIS Metric",
+        "UNI Metric",
+    ]
+    | None = None,
+    hole_size: str | None = None,
+    hole_subtype: Literal[
+        "clearance", "drill", "dowel", "socket", "hex", "cheese", "pan", "shoulder", "socket_flat"
+    ]
+    | None = None,
+    hole_fit: Literal[
+        "normal", "close", "loose", "exact", "nominal", "clearance", "press", "transitional"
+    ]
+    | None = None,
 ) -> dict[str, Any]:
     """Create a hole at (x, y) on a reference plane.
 
-    All lengths in meters. depth: finite*, sync*, multi_body. plane_index is
-    1-based (1=Top/XY, 2=Right/YZ, 3=Front/XZ; ignored by finite/from_to*).
-    from/to_plane_index: required for from_to/from_to_ex; 1-based.
+    Meters, angles in degrees. Omit hole_type for legacy methods. Set hole_type
+    for native Ordered single-model holes. Use finite with positive depth, or
+    through_all with depth omitted for regular, counterbore and countersink.
+    ISO Metric catalog: set hole_size="M6" instead of diameter and recess inputs.
+    Default hole_subtype is clearance for regular, socket (4762) for counterbore,
+    socket_flat (10642) for countersink. Counterbores also accept hex, cheese,
+    pan or shoulder. Default hole_fit is normal (H13), also close (H12) or loose
+    (H14). For regular drill or dowel use a mm string like "6" and explicit
+    hole_subtype. Drill fit is exact. Dowel requires nominal, clearance, press
+    or transitional. Depth is independent. No automatic chamfers.
+    Manual recesses need recess_diameter plus counterbore_depth or countersink_angle.
+    Pointed: bottom_angle and optional depth_reference (default shoulder).
+    Tapered: taper_angle, taper_ratio or taper_r and taper_l, referenced at top by
+    default. Tapped: diameter is nominal, provide thread_description,
+    thread_minor_diameter and thread_depth for manual metadata. Alternatively
+    give thread_size (ISO Metric M6 or M6x0.75) and thread_depth without manual
+    fields or diameter. thread_standard defaults to ISO Metric. Only metric M threads
+    support catalog selection and optional physical_thread geometry.
+    drive_position fixes the origin and drives nonzero X/Y offset magnitudes.
+    Plane indices are 1-based. Legacy from_to variants use from/to_plane_index.
     """
-    err = validate_numerics(x=x, y=y, diameter=diameter, depth=depth)
+    options = dict(
+        recess_diameter=recess_diameter,
+        counterbore_depth=counterbore_depth,
+        countersink_angle=countersink_angle,
+        bottom_angle=bottom_angle,
+        depth_reference=depth_reference,
+        taper_angle=taper_angle,
+        taper_ratio=taper_ratio,
+        taper_r=taper_r,
+        taper_l=taper_l,
+        taper_reference=taper_reference,
+        thread_description=thread_description,
+        thread_minor_diameter=thread_minor_diameter,
+        thread_depth=thread_depth,
+    )
+    err = validate_numerics(
+        x=x,
+        y=y,
+        diameter=diameter,
+        depth=depth,
+        **{
+            k: v
+            for k, v in options.items()
+            if k not in ("depth_reference", "taper_reference", "thread_description")
+        },
+    )
     if err:
         return err
+    if hole_type is not None:
+        if (
+            method not in ("finite", "finite_ex", "through_all", "through_all_ex")
+            or from_plane_index
+            or to_plane_index
+        ):
+            return {
+                "error": "Native hole_type requires finite or through_all without limiting planes."
+            }
+        return _native_hole.create(
+            feature_manager,
+            hole_type,
+            x,
+            y,
+            diameter,
+            depth,
+            plane_index,
+            direction,
+            method in ("through_all", "through_all_ex"),
+            options,
+            drive_position,
+            thread_size,
+            physical_thread,
+            thread_standard,
+            hole_size,
+            hole_subtype,
+            hole_fit,
+        )
+    if (
+        thread_size is not None
+        or any(v is not None for v in (hole_size, hole_subtype, hole_fit))
+        or thread_standard is not None
+        or physical_thread
+        or drive_position
+        or any(v is not None for v in options.values())
+    ):
+        return {"error": "Specify hole_type for native hole settings."}
     match method:
         case "finite":
             return feature_manager.create_hole(

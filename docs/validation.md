@@ -1,5 +1,17 @@
 # Validation scope
 
+## v0.3.0rc2
+
+The [second candidate](releases/v0.3.0rc2.md) adds ISO Metric lookup. The [hole guide](native-holes.md) distinguishes catalog coverage from live geometry checks.
+
+## v0.3.0rc1
+
+See the [local candidate notes](releases/v0.3.0rc1.md) for the frozen scope and candidate checks.
+
+## v0.3.0 development evidence
+
+[Native Hole regression](native-hole-validation.md) covers the development source before RC1. The test record separates full-server geometry checks, failure injection, catalog coverage, offline suites and the v0.2.0 compatibility comparison. The development results apply to the source before candidate versioning.
+
 ## v0.2.0 release evidence
 
 The [v0.2.0 release](releases/v0.2.0.md) uses the RC6 modelling code and Windows dependency pins. RC6 passed a fresh live regression on Solid Edge 2021 build 221.00.00.114. The notched plate passed 23 measured states and 402 geometry selections. The disc passed 19 states and 381 selections. Both parts passed two save and reopen cycles. All 30 links and 28 edits or restorations matched the expected results. Independent checks of geometry, mass properties and variable tables agreed with Stage 7 and RC1 within tolerance.

@@ -109,6 +109,8 @@ UNVERIFIED: frozenset[str] = frozenset(
 # Known non-automation expressions from the PascalCase scan. Restrict
 # these to their actual receiver expression so COM sites stay visible.
 NON_AUTOMATION = {
+    "pythoncom.Empty", "catalog.STANDARD", "win32process.GetModuleFileNameEx",
+    "win32process.GetWindowThreadProcessId", "win32api.OpenProcess",
     "re.ASCII", "re.I", "re.IGNORECASE", "errno.EACCES", "errno.EAGAIN",
     "errno.EDEADLK", "errno.ELOOP", "errno.ENOENT", "errno.ENOTDIR",
     "threading.RLock", "struct.Struct", "tempfile.NamedTemporaryFile",

@@ -1741,7 +1741,7 @@ wheels = [
 
 [[package]]
 name = "solidedge-mcp"
-version = "0.2.0"
+version = "0.3.0rc2"
 source = { editable = "." }
 dependencies = [
     { name = "dnspython" },

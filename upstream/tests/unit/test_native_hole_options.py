@@ -1,0 +1,217 @@
+"""Regression tests for the optional native Ordered hole route."""
+
+from unittest.mock import MagicMock
+
+import pytest
+
+from solidedge_mcp.backends.features import _native_hole as native
+from solidedge_mcp.backends.features._native_hole import plan
+from solidedge_mcp.tools.features import _holes as tools
+
+
+@pytest.mark.parametrize(
+    "kind,opts,field,expected",
+    [
+        (
+            "counterbore",
+            dict(recess_diameter=0.010, counterbore_depth=0.003),
+            "CounterboreDepth",
+            0.003,
+        ),
+        ("countersink", dict(recess_diameter=0.010, countersink_angle=90), "CountersinkAngle", 90),
+        ("pointed", dict(bottom_angle=118, depth_reference="tip"), "VBottomDimType", 146),
+        ("tapered", dict(taper_ratio=0.05), "TaperMethod", 46),
+        ("tapered", dict(taper_angle=3.0), "TaperMethod", 45),
+        ("tapered", dict(taper_r=1.0, taper_l=20.0), "TaperMethod", 151),
+        (
+            "tapped",
+            dict(
+                thread_description="M6 x 0.75", thread_depth=0.005, thread_minor_diameter=0.005188
+            ),
+            "ThreadExternalDiameter",
+            0.006,
+        ),
+    ],
+)
+def test_native_plan(kind, opts, field, expected):
+    native, values = plan(kind, 0.006, 0.008, False, opts)
+    assert native == {"counterbore": 34, "countersink": 35}.get(kind, 33)
+    assert values[field] == expected
+
+
+@pytest.mark.parametrize(
+    "opts",
+    [
+        dict(hole_type="counterbore", recess_diameter=0.006, counterbore_depth=0.003),
+        dict(hole_type="counterbore", recess_diameter=0.010, counterbore_depth=0.008),
+        dict(hole_type="countersink", recess_diameter=0.010, countersink_angle=180),
+        dict(hole_type="countersink", recess_diameter=0.010, countersink_angle=10),
+        dict(hole_type="pointed", bottom_angle=10, depth_reference="tip"),
+        dict(hole_type="tapered", taper_ratio=0.5),
+        dict(hole_type="tapered", taper_ratio=0.05, taper_angle=3.0),
+        dict(
+            hole_type="tapped",
+            thread_description="M6",
+            thread_depth=0.009,
+            thread_minor_diameter=0.005,
+        ),
+        dict(hole_type="regular", method="from_to"),
+        dict(hole_type="regular", method="through_all"),
+        dict(hole_type="regular", taper_angle=float("nan")),
+        dict(hole_type="counterbore"),
+        dict(drive_position=True),
+        dict(recess_diameter=0.01),
+    ],
+)
+def test_invalid_before_com(monkeypatch, opts):
+    manager = MagicMock()
+    monkeypatch.setattr(tools, "feature_manager", manager)
+    result = tools.create_hole(diameter=0.006, depth=0.008, **opts)
+    assert "error" in result
+    assert not manager.mock_calls
+
+
+def test_default_preserved(monkeypatch):
+    manager = MagicMock()
+    monkeypatch.setattr(tools, "feature_manager", manager)
+    tools.create_hole(diameter=0.006, depth=0.008)
+    manager.create_hole.assert_called_once_with(
+        x=0.0, y=0.0, diameter=0.006, depth=0.008, plane_index=1, direction="Normal"
+    )
+
+
+@pytest.fixture
+def ordered(monkeypatch):
+    manager = MagicMock()
+    monkeypatch.setattr(tools, "feature_manager", manager)
+    doc = manager.doc_manager.get_active_document.return_value
+    doc.ReadOnly = False
+    doc.ModelingMode = 2
+    doc.RefPlanes.Count = 3
+    doc.Models.Count = 1
+    model = doc.Models.Item.return_value
+    model.Body.Volume = 0.001
+    model.Holes.Count = 0
+    data = doc.HoleDataCollection.Add.return_value
+    data.HoleType = 33
+    data.HoleDiameter = 0.006
+    data.BottomAngle = 0.0
+    data.TreatmentType = 44
+    profile = doc.ProfileSets.Add.return_value.Profiles.Add.return_value
+    profile.End.return_value = 0
+    profile.Dimensions.Count = 0
+    profile.Holes2d.Item.return_value.GetCenterPoint.return_value = (0.0, 0.0)
+    feature = MagicMock()
+    feature.Name = "Hole_1"
+    feature.HoleData = data
+    feature.Status = (1216476310, None)
+    feature.CreatePhysicalThread = False
+    feature.Depth = 0.008
+    feature.Profile = profile
+
+    def add(*args):
+        model.Body.Volume = 0.000999
+        model.Holes.Count = 1
+        return feature
+
+    model.Holes.AddFiniteEx.side_effect = add
+    model.Holes.AddThroughAllEx.side_effect = add
+    return doc, model, feature
+
+
+@pytest.mark.parametrize("method,depth", [("finite", 0.008), ("through_all", 0.0)])
+def test_reverse_fixed_origin(ordered, method, depth):
+    doc, model, hole = ordered
+    res = tools.create_hole(
+        method=method,
+        hole_type="regular",
+        diameter=0.006,
+        depth=depth,
+        direction="Reverse",
+        drive_position=True,
+    )
+    assert res["position_variables"] == {}
+    profile = hole.Profile
+    profile.Relations2d.AddKeypointFix.assert_called_once_with(profile.Holes2d.Item(1), 0)
+    profile.Lines2d.AddBy2Points.assert_not_called()
+    add = model.Holes.AddFiniteEx if depth else model.Holes.AddThroughAllEx
+    assert add.call_args.args[1] == 1
+
+
+@pytest.mark.parametrize("axis,x,y", [("x", 0.012, 0.0), ("y", 0.0, -0.012)])
+def test_single_axis_driver(ordered, axis, x, y):
+    doc, _, hole = ordered
+    p = hole.Profile
+    p.Holes2d.Item.return_value.GetCenterPoint.return_value = (x, y)
+    doc.Variables.GetDisplayName.return_value = "Offset"
+    result = tools.create_hole(
+        hole_type="regular", diameter=0.006, depth=0.008, x=x, y=y, drive_position=True
+    )
+    assert result["position_variables"] == {axis: "Offset"}
+    p.Lines2d.AddBy2Points.assert_called_once_with(0.0, 0.0, x, y)
+    assert p.Relations2d.AddHorizontal.call_count == int(axis == "x")
+    assert p.Relations2d.AddVertical.call_count == int(axis == "y")
+
+
+@pytest.mark.parametrize("failure", ["exception", "null", "unhealthy", "no_cut"])
+def test_failed_feature_stops_before_constraints(ordered, failure):
+    doc, model, hole = ordered
+    add = model.Holes.AddFiniteEx
+    if failure == "exception":
+        add.side_effect = RuntimeError("native failure")
+    elif failure == "null":
+        add.side_effect = lambda *args: None
+    elif failure == "unhealthy":
+        hole.Status = (1216476311, "failed")
+    else:
+        add.side_effect = lambda *args: hole
+    result = tools.create_hole(
+        hole_type="regular", diameter=0.006, depth=0.008, drive_position=True
+    )
+    assert result["stage"] == "feature"
+    assert result["may_have_modified"] and result["recovery_required"]
+    assert "before retrying" in result["error"]
+    add.assert_called_once()
+    hole.Profile.Relations2d.AddKeypointFix.assert_not_called()
+    doc.Recompute.assert_not_called()
+
+
+def test_dimension_failure_identifies_partial_hole(ordered):
+    _, model, hole = ordered
+    hole.Profile.Relations2d.AddKeypointFix.side_effect = RuntimeError("constraint failure")
+    result = tools.create_hole(
+        hole_type="regular", diameter=0.006, depth=0.008, drive_position=True
+    )
+    assert result["stage"] == "dimensions" and result["feature"] == "Hole_1"
+    assert result["recovery_required"]
+    model.Holes.AddFiniteEx.assert_called_once()
+
+
+def test_thread_failure_preserves_bore_and_native_code(ordered, monkeypatch):
+    doc, model, hole = ordered
+    monkeypatch.setattr(native.catalog, "installed_book", lambda *a: None)
+    monkeypatch.setattr(native.catalog, "rows", lambda *a: [])
+    entry = dict(
+        Size="M6",
+        ThreadNominalDiameter=0.006,
+        ThreadMinorDiameter=0.004917,
+        ThreadExternalDiameter=0.004773,
+        Standard="ISO Metric",
+        Units=1,
+        SubType="Standard Thread",
+    )
+    monkeypatch.setattr(native.catalog, "select", lambda *a: (entry, 0.001))
+    for key, value in dict(
+        entry, TreatmentType=37, ThreadDescription="M6", ThreadDepthMethod=13
+    ).items():
+        setattr(hole.HoleData, key, value)
+    hole.CreatePhysicalThreadAndReturnStatus.return_value = 6
+    result = tools.create_hole(
+        hole_type="tapped", thread_size="M6", depth=0.008, thread_depth=0.005, physical_thread=True
+    )
+    assert result["stage"] == "physical_thread" and result["physical_thread_code"] == 6
+    assert result["feature"] == "Hole_1" and result["recovery_required"]
+    model.Holes.AddFiniteEx.assert_called_once()
+    hole.CreatePhysicalThreadAndReturnStatus.assert_called_once_with(True)
+    doc.Recompute.assert_called_once()
+    hole.Delete.assert_not_called()

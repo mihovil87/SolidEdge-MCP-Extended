@@ -1,5 +1,7 @@
 # SolidEdge-MCP-Extended
 
+**Local candidate v0.3.0rc2** · [Candidate notes](docs/releases/v0.3.0rc2.md) · [Installation](#quick-start)
+
 [![Stable release](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](#requirements)
@@ -18,6 +20,12 @@ We tested that idea on a notched plate and a disc. We changed dimensions, measur
 
 The release includes **140 tools**. We added [17 tools](#the-17-tools-we-added) to the 123 core tools from [Tyler Wagler’s SolidEdge-MCP](https://github.com/tylerwagler/SolidEdge-MCP). Six of our additions are new in v0.2.0.
 
+## Release candidate · v0.3.0rc2
+
+[The second release candidate](docs/releases/v0.3.0rc2.md) extends `create_hole` on single-model Ordered Parts. Use hole_size to select ISO Metric dimensions automatically. For a recessed screw seat, choose `counterbore` for a flat bottom or `countersink` for a cone. You can drive position with sketch dimensions, link bore diameters and select metric M threads from seven installed catalogs. Physical threads are optional.
+
+The stable v0.2.0 download above predates these options. See the [native Hole examples](docs/native-holes.md), [validation results](docs/native-hole-validation.md) and [scope limits](docs/known-limitations.md).
+
 ## Requirements
 
 - Windows with **64-bit Python 3.13**. We tested with CPython 3.13.18.
@@ -28,22 +36,17 @@ Run Solid Edge and the client under the same Windows account in the same desktop
 
 ## Quick start
 
-### 1. Download and verify the release
+### 1. Verify and extract the candidate
 
-Save the [release ZIP](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip) and [matching checksum file](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip.sha256) in a new folder. Use the named release asset above. GitHub’s automatically generated source archive has a different checksum.
-
-Open PowerShell in that folder and run the following commands. Keep the same window open through step 3.
+The GitHub links above are for stable v0.2.0. Use the separately supplied RC2 ZIP and its matching SHA-256 file for this build. Verify the checksum against a trusted copy before installation. Open PowerShell in their folder.
 
 ```powershell
-$zip = 'SolidEdge-MCP-Extended-v0.2.0.zip'
-$expected = 'ead211233b9648bf24e044fb8dcf7263408e9fe0f21ec9308760d288522ab8a9'
+$zip = 'SolidEdge-MCP-Extended-v0.3.0rc2.zip'
 $listed = ((Get-Content -LiteralPath "$zip.sha256" -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
 $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash
-if ($actual -ne $expected -or $listed -ne $expected) {
-    throw 'Checksum mismatch. Stop and download both release files again.'
-}
+if ($actual -ne $listed) { throw 'Checksum mismatch. Stop installation.' }
 Expand-Archive -LiteralPath $zip -DestinationPath . -ErrorAction Stop
-Set-Location -LiteralPath '.\SolidEdge-MCP-Extended-v0.2.0'
+Set-Location -LiteralPath '.\SolidEdge-MCP-Extended-v0.3.0rc2'
 ```
 
 If you’re upgrading, keep your previous folder and Python environment until you’ve tested the new installation.
@@ -73,7 +76,7 @@ Choose the format your client uses. Each command **prints a configuration with y
 
 ```powershell
 $root = (Get-Location).Path
-(Get-Content -LiteralPath '.\examples\codex-config.toml' -Raw).Replace('C:\Projects\SolidEdge-MCP-Extended-v0.2.0', $root)
+(Get-Content -LiteralPath '.\examples\codex-config.toml' -Raw).Replace('C:\Projects\SolidEdge-MCP-Extended-v0.3.0rc2', $root)
 ```
 
 **Clients that use an `mcpServers` JSON object** — Run this block and merge the `solidedge-extended` entry into your existing `mcpServers` object.

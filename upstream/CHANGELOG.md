@@ -2,6 +2,18 @@
 
 Notable changes, newest first. Dates are the day the entry landed on the branch.
 
+## 0.3.0rc2 · 24 December 2026
+
+- Add optional hole_size, hole_subtype and hole_fit to create_hole for ISO Metric simple holes, counterbores and countersinks.
+- Reapply geometry after catalog selection and verify native data after regeneration.
+- See the [RC2 notes](../docs/releases/v0.3.0rc2.md) for defaults and limits.
+
+## 0.3.0rc1 · 24 December 2026
+
+- Extend create_hole with native Ordered Part holes, driving positions, recesses, tapers, drill points and optional physical metric M threads.
+- Preserve the existing tool count, legacy calls and pinned dependencies. Report partial changes after failures.
+- See the [candidate notes](../docs/releases/v0.3.0rc1.md) for scope and installation.
+
 ## 0.2.0 · 12 December 2026
 
 - Add geometric selection, native parametric polygons and circles, linked lengths, multi-profile cutouts and cutout arrangements. The extended server exposes 140 tools.

@@ -1,0 +1,381 @@
+"""Ordered native holes. Keep the optional VARIANT order in sync with Part.tlb."""
+
+import math
+
+import pythoncom
+
+from ..constants import (
+    DirectionConstants,
+    FeatureStatusConstants,
+    HoleTypeConstants,
+    ModelingModeConstants,
+    ProfileValidationConstants,
+)
+from ..errors import error_result
+from . import _hole_catalog
+from . import _thread_catalog as catalog
+
+# Interior VT_ERROR/DISP_E_PARAMNOTFOUND slots can silently discard later values.
+_FIELDS = (
+    "CounterboreDiameter",
+    "CounterboreDepth",
+    "CountersinkDiameter",
+    "CountersinkAngle",
+    "BottomAngle",
+    "TreatmentType",
+    "TaperMethod",
+    "Taper",
+    "ThreadMinorDiameter",
+    "ThreadDepthMethod",
+    "ThreadDepth",
+    "VBottomDimType",
+    "TaperDimType",
+    "CounterboreProfileLocationType",
+    "TaperLValue",
+    "TaperRValue",
+    "ThreadExternalDiameter",
+    "ThreadDescription",
+)
+
+
+def plan(kind, diameter, depth, through, options):
+    """Validate mutually exclusive settings before any document mutation."""
+    if diameter <= 0 or (depth != 0 if through else depth <= 0):
+        raise ValueError("Use positive diameter and finite depth, or zero depth for through_all.")
+    if through and kind not in ("regular", "counterbore", "countersink"):
+        raise ValueError("Pointed, tapered and tapped holes require finite depth.")
+    opts = {k: v for k, v in options.items() if v is not None}
+
+    def positive(key, limit=math.inf):
+        v = opts.pop(key, None)
+        if v is None or not 0 < v < limit:
+            raise ValueError(f"Missing or out-of-range {key}.")
+        return float(v)
+
+    native = HoleTypeConstants.igRegularHole
+    values = dict(BottomAngle=0.0, TreatmentType=44)
+    if kind in ("counterbore", "countersink"):
+        outer = positive("recess_diameter")
+        if outer <= diameter:
+            raise ValueError("recess_diameter must exceed diameter.")
+        if kind == "counterbore":
+            native = HoleTypeConstants.igCounterboreHole
+            height = positive("counterbore_depth")
+            values.update(
+                CounterboreDiameter=outer,
+                CounterboreDepth=height,
+                CounterboreProfileLocationType=149,
+            )
+        else:
+            native = HoleTypeConstants.igCountersinkHole
+            angle = positive("countersink_angle", 180)
+            height = (outer - diameter) / (2 * math.tan(math.radians(angle / 2)))
+            values.update(CountersinkDiameter=outer, CountersinkAngle=angle)
+        if not through and height >= depth:
+            raise ValueError("The recess must be shallower than the finite hole.")
+    elif kind == "pointed":
+        angle = positive("bottom_angle", 180)
+        reference = opts.pop("depth_reference", "shoulder")
+        if reference == "tip" and diameter / 2 >= depth * math.tan(math.radians(angle / 2)):
+            raise ValueError("Depth to tip must leave a cylindrical portion.")
+        values.update(BottomAngle=angle, VBottomDimType={"shoulder": 145, "tip": 146}[reference])
+    elif kind == "tapered":
+        ref = opts.pop("taper_reference", "top")
+        values.update(TreatmentType=38, TaperDimType={"top": 147, "bottom": 148}[ref])
+        if "taper_angle" in opts:
+            angle = positive("taper_angle", 90)
+            slope = math.tan(math.radians(angle))
+            values.update(TaperMethod=45, Taper=angle)
+        elif "taper_ratio" in opts:
+            slope = positive("taper_ratio")
+            values.update(TaperMethod=46, Taper=slope)
+        else:
+            r, length = positive("taper_r"), positive("taper_l")
+            slope = r / length
+            values.update(TaperMethod=151, TaperRValue=r, TaperLValue=length)
+        if ref == "top" and slope * depth >= diameter / 2:
+            raise ValueError("Taper closes before the requested depth.")
+    elif kind == "tapped":
+        desc = opts.pop("thread_description", "").strip()
+        length = positive("thread_depth")
+        if not desc or length > depth:
+            raise ValueError("Supply thread_description and thread_depth no greater than depth.")
+        values.update(
+            TreatmentType=37,
+            ThreadMinorDiameter=positive("thread_minor_diameter", diameter),
+            ThreadExternalDiameter=diameter,
+            ThreadDescription=desc,
+            ThreadDepthMethod=13,
+            ThreadDepth=length,
+        )
+    elif kind != "regular":
+        raise ValueError("Unknown hole_type.")
+    if opts:
+        raise ValueError(f"Unexpected settings for {kind}: {sorted(opts)}")
+    return native, values
+
+
+def verify(data, expected):
+    for name, value in expected.items():
+        actual = getattr(data, name)
+        if isinstance(value, str):
+            valid = actual == value
+        else:
+            valid = math.isclose(actual, value, abs_tol=1e-10)
+        if not valid:
+            raise RuntimeError(f"{name} readback {actual!r} differs from {value!r}.")
+
+
+def constrain(doc, profile, x, y):
+    """Anchor a chain of orthogonal construction lines at the sketch origin."""
+    relations = profile.Relations2d
+    marker = profile.Holes2d.Item(1)
+    previous = None
+    lines = {}
+    for axis, offset, ends in (("x", x, (0.0, 0.0, x, 0.0)), ("y", y, (x, 0.0, x, y))):
+        if offset == 0:
+            continue
+        line = profile.Lines2d.AddBy2Points(*ends)
+        profile.ToggleConstruction(line)
+        if previous is None:
+            relations.AddKeypointFix(line, 0)
+        else:
+            relations.AddKeypoint(previous, 1, line, 0)
+        if axis == "x":
+            relations.AddHorizontal(line)
+        else:
+            relations.AddVertical(line)
+        previous = lines[axis] = line
+    if previous is None:
+        relations.AddKeypointFix(marker, 0)
+    else:
+        relations.AddKeypoint(marker, 0, previous, 1)
+    drivers = {}
+    for axis, line in lines.items():
+        dim = profile.Dimensions.AddLength(line)
+        if not dim.Constraint:
+            dim.Constraint = True
+        if not dim.Constraint:
+            raise RuntimeError("Position dimension is not driving.")
+        drivers[axis] = doc.Variables.GetDisplayName(dim)
+    return drivers
+
+
+def _check_feature(hole, model, count, before):
+    if hole is None:
+        raise RuntimeError("Solid Edge returned no Hole.")
+    status = hole.Status
+    if isinstance(status, tuple):
+        status = status[0]
+    removed = before - model.Body.Volume
+    if (
+        status != FeatureStatusConstants.igFeatureOK
+        or model.Holes.Count != count + 1
+        or not math.isfinite(removed)
+        or removed <= 0
+    ):
+        raise RuntimeError("Expected one healthy native Hole and material removal.")
+    return removed
+
+
+def _physical_thread(hole):
+    return hole.CreatePhysicalThreadAndReturnStatus(True)
+
+
+def create(
+    manager,
+    kind,
+    x,
+    y,
+    diameter,
+    depth,
+    plane_index,
+    direction,
+    through,
+    options,
+    drive_position,
+    thread_size=None,
+    physical_thread=False,
+    thread_standard=None,
+    hole_size=None,
+    hole_subtype=None,
+    hole_fit=None,
+):
+    stage = "preflight"
+    feature_name = None
+    code = None
+    try:
+        doc = None
+        entry = None
+        pitch = None
+        if thread_standard is not None and not thread_size:
+            raise ValueError("thread_standard requires thread_size.")
+        standard = catalog.STANDARD if thread_standard is None else thread_standard
+        if physical_thread and not thread_size:
+            raise ValueError("Physical threads require a catalog thread_size.")
+        selection = None
+        if hole_size is None and (hole_subtype is not None or hole_fit is not None):
+            raise ValueError("hole_subtype and hole_fit require hole_size.")
+        if hole_size is not None:
+            if diameter or thread_size is not None or any(v is not None for v in options.values()):
+                raise ValueError("Do not mix hole_size with manual dimensions or thread settings.")
+            key = _hole_catalog.key(kind, hole_size, hole_subtype, hole_fit)
+            doc = manager.doc_manager.get_active_document(allow_cached=False)
+            selection, diameter, options = _hole_catalog.select(
+                key, _hole_catalog.rows(catalog.installed_book(doc.Application), kind)
+            )
+        if thread_size is not None:
+            if (
+                kind != "tapped"
+                or through
+                or any(
+                    options.get(k) is not None
+                    for k in ("thread_description", "thread_minor_diameter")
+                )
+            ):
+                raise ValueError(
+                    "Use thread_size only for finite tapped holes without manual thread data."
+                )
+            doc = manager.doc_manager.get_active_document(allow_cached=False)
+            entry, pitch = catalog.select(
+                thread_size,
+                catalog.rows(catalog.installed_book(doc.Application, standard)),
+                standard,
+            )
+            if diameter and not math.isclose(diameter, entry["ThreadNominalDiameter"]):
+                raise ValueError("diameter conflicts with the selected catalog size.")
+            diameter = entry["ThreadNominalDiameter"]
+            options = dict(
+                options,
+                thread_minor_diameter=entry["ThreadMinorDiameter"],
+                thread_description=entry["Size"],
+            )
+        native, values = plan(kind, diameter, depth, through, options)
+        side = {"Normal": DirectionConstants.igRight, "Reverse": DirectionConstants.igLeft}[
+            direction
+        ]
+        if doc is None:
+            doc = manager.doc_manager.get_active_document(allow_cached=False)
+        if doc.ReadOnly or doc.ModelingMode != ModelingModeConstants.seModelingModeOrdered:
+            raise ValueError("Use a writable Ordered Part.")
+        if doc.Models.Count != 1 or not 1 <= plane_index <= doc.RefPlanes.Count:
+            raise ValueError("Use one model and an existing reference plane.")
+        model = doc.Models.Item(1)
+        plane = doc.RefPlanes.Item(plane_index)
+        before = model.Body.Volume
+        count = model.Holes.Count
+        stage = "data"
+        if entry:
+            values.update(ThreadExternalDiameter=entry["ThreadExternalDiameter"])
+        args = [values.get(name, pythoncom.Empty) for name in _FIELDS]
+        data = doc.HoleDataCollection.Add(native, diameter, *args, True)
+        expected = dict(HoleType=native, HoleDiameter=diameter, **values)
+        if entry:
+            for field in ("Standard", "Units", "SubType", "Size"):
+                setattr(data, field, entry[field])
+            # Reassert metre inputs after switching catalog units.
+            data.HoleDiameter = diameter
+            data.ThreadDepth = values["ThreadDepth"]
+            expected.update(entry)
+        if selection:
+            # SE2021 can reset depth and convert the angle again during lookup.
+            for field, value in selection.items():
+                setattr(data, field, value)
+            for field in (
+                "HoleDiameter",
+                "CounterboreDiameter",
+                "CounterboreDepth",
+                "CountersinkDiameter",
+                "CountersinkAngle",
+            ):
+                if field in expected:
+                    setattr(data, field, expected[field])
+            expected.update(selection)
+        verify(data, expected)
+        stage = "placement"
+        profile = doc.ProfileSets.Add().Profiles.Add(plane)
+        if (
+            profile.Holes2d.Add(x, y) is None
+            or profile.End(ProfileValidationConstants.igProfileClosed) != 0
+        ):
+            raise RuntimeError("Invalid native hole placement.")
+        stage = "feature"
+        if through:
+            hole = model.Holes.AddThroughAllEx(profile, side, data, False)
+        else:
+            hole = model.Holes.AddFiniteEx(profile, side, depth, data, False)
+        # Do not constrain or thread a missing, failed or ineffective feature.
+        _check_feature(hole, model, count, before)
+        feature_name = hole.Name
+        stage = "dimensions"
+        placement = hole.Profile
+        diameter_variable = (
+            placement.Dimensions.Item(1).Formula if placement.Dimensions.Count == 1 else None
+        )
+        drivers = constrain(doc, placement, x, y) if drive_position else {}
+        thread_volume = None
+        if physical_thread:
+            stage = "physical_thread"
+            doc.Recompute()
+            verify(hole.HoleData, expected)
+            plain_volume = model.Body.Volume
+            code = _physical_thread(hole)
+            if code != 0:
+                raise RuntimeError(f"Solid Edge physical thread error code {code}.")
+            doc.Recompute()
+            thread_volume = plain_volume - model.Body.Volume
+            if (
+                not hole.CreatePhysicalThread
+                or not math.isfinite(thread_volume)
+                or thread_volume <= 0
+            ):
+                raise RuntimeError(
+                    f"Physical thread verification failed (Solid Edge code {code}, "
+                    f"extra removal {thread_volume} m3). Inspect the existing bore before retrying."
+                )
+        stage = "verification"
+        doc.Recompute()
+        if math.dist(placement.Holes2d.Item(1).GetCenterPoint(), (x, y)) > 1e-9:
+            raise RuntimeError("Hole center changed during regeneration.")
+        actual_physical = bool(hole.CreatePhysicalThread)
+        if actual_physical != physical_thread:
+            raise RuntimeError("Physical thread state changed during regeneration.")
+        removed = _check_feature(hole, model, count, before)
+        verify(hole.HoleData, expected)
+        if not through:
+            verify(hole, {"Depth": depth})
+        return dict(
+            status="created",
+            type="native_hole",
+            hole_type=kind,
+            feature=hole.Name,
+            position=[x, y],
+            plane_index=plane_index,
+            direction=direction,
+            extent="through_all" if through else "finite",
+            depth=None if through else depth,
+            diameter=diameter,
+            verified_data=expected,
+            removed_volume_m3=removed,
+            physical_thread=actual_physical,
+            thread_pitch_m=pitch,
+            thread_removed_volume_m3=thread_volume,
+            diameter_variable=diameter_variable or None,
+            position_variables=drivers,
+        )
+    except Exception as exc:
+        if stage == "preflight":
+            return error_result(exc, stage=stage, may_have_modified=False)
+        # No additional COM calls here. The server may have disconnected.
+        result = error_result(
+            exc,
+            stage=stage,
+            may_have_modified=True,
+            recovery_required=True,
+            context="Inspect the part for partial changes before retrying. No rollback attempted.",
+        )
+        if feature_name is not None:
+            result["feature"] = feature_name
+        if code is not None:
+            result["physical_thread_code"] = code
+        return result
