@@ -2,6 +2,18 @@
 
 This changelog covers releases published on GitHub, including public prereleases. Each entry summarises what changed since the previous public release. Dates are in UTC.
 
+## v0.3.0 · Native holes and editable mounting layouts
+
+Use `create_hole` to place a single native hole or a group of identical holes in an Ordered Part. All 25 new inputs are optional. Calls that omit `hole_type` retain the existing workflow.
+
+- Select regular, counterbored, countersunk, pointed, tapered or tapped holes. Use ISO Metric sizes and fits for clearance holes and recesses, or supply dimensions directly.
+- Choose metric M threads from seven installed catalogs and optionally generate physical thread geometry.
+- Native holes use start chamfers by default where space permits. Counterbores also use neck chamfers. Each has an independent opt-out.
+- Use [`edge_layout`](docs/native-holes.md#edge-driven-mounting-layout) for a four-hole rectangle driven by two edge offsets and two pitches. Use [`positions`](docs/native-holes.md#multiple-positions) for other groups with a shared definition.
+- Updated the Windows Docutils pin and lock to 0.23.2.
+
+[Release notes](docs/releases/v0.3.0.md) · [Validation](docs/validation.md#v030) · [Known limitations](docs/known-limitations.md#v030-scope)
+
 ## [v0.2.0](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0) · 12 December 2026
 
 **Stable · Parametric profiles, linked dimensions and cutout layouts**

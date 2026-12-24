@@ -148,7 +148,7 @@ The [tool guide](docs/tools.md) covers arguments and examples. The [upstream REA
 - **Sketches.** A closed profile can still move. The constraint reader lists relations and dimensions but does not report numerical degrees of freedom. Dimensions can stay visible after you leave a sketch.
 - **Feature edits.** Always specify the action and target when using `manage_feature`. Omitting both can request deletion of the first feature. Avoid rotating or scaling constrained sketches through `sketch_modify` until you’ve verified that the relationships survive.
 - **Cuts.** Use `create_extruded_cutout` for one profile and the multi-profile or arrangement tools for disconnected pockets. Only the finite method of `create_extrude` honours the `operation` argument.
-- **Patterns and holes.** A cutout arrangement creates one extruded cutout. Solid Edge 2021 rectangular Pattern creation remains blocked. Native Hole support is limited to tested cases.
+- **Patterns and holes.** A cutout arrangement creates one extruded cutout. Solid Edge 2021 rectangular Pattern creation remains blocked. Grouped-hole sketches can return empty inspection results. [Check the driving variables and measured bores](docs/native-holes.md#checking-a-hole-group).
 - **Unexpected results.** Stop and inspect the active document before retrying. Check the feature tree and measured geometry before saving.
 
 We verified selected Ordered Part workflows on Solid Edge 2021. Other builds and tool combinations may behave differently. See [validation results](docs/validation.md), [known limitations](docs/known-limitations.md) and the [roadmap](docs/roadmap.md).

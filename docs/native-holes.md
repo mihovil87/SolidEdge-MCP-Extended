@@ -42,9 +42,17 @@ Supply at least two distinct [x, y] pairs in metres on one reference plane. They
 
 In Ordered Solid Edge 2021, one Hole entry appears in the feature tree. Internally it is a native UserDefinedPattern with a Hole seed and an input Hole for each center. For COM inspection use the model's UserDefinedPatterns collection and GetInputFeatures. Counting only the top-level Holes collection misses grouped holes. This uses a different method from the guarded rectangular pattern command.
 
-The result includes `native_container`, `hole_count`, `positions` and an ordered list of `position_variables`. Grouped placements are always dimensioned and hidden. Each point has independent driving lengths for its nonzero offsets. The sign follows the original side of each axis. A point at the origin is fixed. The shared `diameter_variable` is returned when available.
+For `positions`, the result includes `native_container`, `hole_count`, `positions` and an ordered list of `position_variables`. Grouped placements are always dimensioned and hidden. Each point has independent driving lengths for its nonzero offsets. The sign follows the original side of each axis. A point at the origin is fixed. The shared `diameter_variable` is returned when available.
 
 For a centered rectangle, use se_link_dimension to link the other three X magnitudes to the first X and the other three Y magnitudes to the first Y. Preview and check each link. Changing the first X offset to 12 mm then gives 24 mm horizontal pitch. Changing the first Y offset to 13 mm gives 26 mm vertical pitch. These links are optional so arbitrary layouts stay independently editable.
+
+## Checking a hole group
+
+Keep the creation result with the document it belongs to. On Solid Edge 2021 the sketch readers can return empty lists for a group even when the dimensions drive all four centers. A top-level Hole count can also miss the group. Check the actual geometry before recreating a feature.
+
+1. Confirm the active document. Read `hole_count`, `positions` and `position_variables` from the result. For `edge_layout`, query the four returned variable names with `manage_variable` using `action="query"`. For `positions`, read the per-center list instead.
+2. Use `query_body` with `property="faces"`, then `query_face` with `property="geometry"` for the relevant faces. Compare the bore axes and radii with the requested layout in the part coordinate system. Inspect entry cones separately. A chamfer can cause `se_find_geometry` to report `unsupported_readback`.
+3. On a disposable copy, change one pitch and recompute. In the example above, increasing the horizontal pitch moves only the right column. Increasing the vertical pitch moves only the upper row. Restore the original values and recheck the centers.
 
 ## ISO Metric hole sizes
 

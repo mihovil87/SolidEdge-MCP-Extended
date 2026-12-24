@@ -2,7 +2,13 @@
 
 ## v0.3.0
 
-[Stable v0.3.0](releases/v0.3.0.md) extends the RC2 modelling implementation with native entry and counterbore neck chamfers and uses the reviewed Docutils 0.23.2 pin. The results below distinguish live CAD checks from offline dependency tests.
+[Stable v0.3.0](releases/v0.3.0.md) extends the RC2 modelling implementation with native entry and counterbore neck chamfers and uses the reviewed Docutils 0.23.2 pin. The [readiness review](releases/v0.3.0-readiness.md#stable-build) records the offline suites, dependency scan and earlier RC2 evidence separately.
+
+### Deployed MCP test
+
+The restarted client exposed 140 tools including the updated `create_hole`. On Solid Edge 2021 build 221.00.00.114, the deployed tools created a separate 100 mm cube with a dimensioned base profile. An out-of-bounds request failed in preflight. A valid front-face layout produced one four-hole group with ISO Metric M3 Loose (H14) through holes. Face queries measured four 1.8 mm bore radii and four 2.1 mm entry radii with 45° half angles.
+
+The first center was 25 mm from the left and bottom edges. Increasing the width to 104 mm moved both columns 2 mm left in part coordinates. The test then changed the offsets to 23 and 27 mm and the pitches from 20 by 30 to 24 by 32 mm, one variable at a time. All four cylinders and cones matched the expected centers after each change and after each restoration. The [sketch inspection limitation](native-holes.md#checking-a-hole-group) prevented a direct relation count through the deployed sketch readers.
 
 A separate SE2021 run verified 16 native holes after reopening, including eight counterbores. The test covered all five catalog counterbore subtypes, a manually dimensioned counterbore, independent start and neck opt-outs and a physical M6 thread. Measured removal matched calculated volumes for all eight counterbores. All 174 installed ISO Metric counterbore rows had a 60-degree neck angle and a setback smaller than the radial shoulder.
 
