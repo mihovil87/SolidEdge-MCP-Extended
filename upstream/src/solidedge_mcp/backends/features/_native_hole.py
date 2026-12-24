@@ -6,6 +6,7 @@ import pythoncom
 
 from ..constants import (
     DirectionConstants,
+    FaceQueryConstants,
     FeatureStatusConstants,
     HoleTypeConstants,
     ModelingModeConstants,
@@ -231,6 +232,59 @@ def _verify_chamfer(actual, expected, label):
         raise RuntimeError(f"{label} chamfer changed during regeneration.")
 
 
+def _centers(positions, x, y):
+    if positions is None:
+        return [(x, y)]
+    if x or y or len(positions) < 2:
+        raise ValueError("Provide at least two positions instead of x and y.")
+    points = []
+    for pair in positions:
+        if (
+            not isinstance(pair, (tuple, list))
+            or len(pair) != 2
+            or not all(type(v) in (float, int) and math.isfinite(v) for v in pair)
+        ):
+            raise ValueError("Each position must be a finite [x, y] pair in metres.")
+        points.append(tuple(pair))
+    if len(set(points)) != len(points):
+        raise ValueError("Duplicate hole positions.")
+    return points
+
+
+def _check_spacing(points, diameter):
+    for i, point in enumerate(points):
+        if any(math.dist(point, other) <= diameter for other in points[:i]):
+            raise ValueError("Hole positions overlap or touch at the bore or recess.")
+
+
+def _group_members(group, model, prior_features, prior_groups, points, tapered):
+    status = group.Status
+    if isinstance(status, tuple):
+        status = status[0]
+    if (
+        status != FeatureStatusConstants.igFeatureOK
+        or model.Features.Count != prior_features + 1
+        or model.UserDefinedPatterns.Count != prior_groups + 1
+        or group.GetNumberOfOccurrences()[0] != len(points)
+    ):
+        raise RuntimeError("Expected one healthy native group with every occurrence.")
+    members = tuple(group.GetInputFeatures(()))
+    if len(members) != len(points):
+        raise RuntimeError("Incomplete native hole group.")
+    face_kind = FaceQueryConstants.igQueryCone if tapered else FaceQueryConstants.igQueryCylinder
+    for member, point in zip(members, points, strict=True):
+        status = member.Status
+        if isinstance(status, tuple):
+            status = status[0]
+        if (
+            status != FeatureStatusConstants.igFeatureOK
+            or member.Faces(face_kind).Count < 1
+            or math.dist(member.Profile.Holes2d.Item(1).GetCenterPoint(), point) > 1e-9
+        ):
+            raise RuntimeError("Missing or misplaced native bore in group.")
+    return members
+
+
 def _physical_thread(hole):
     return hole.CreatePhysicalThreadAndReturnStatus(True)
 
@@ -255,11 +309,14 @@ def create(
     hole_fit=None,
     start_chamfer=None,
     neck_chamfer=None,
+    positions=None,
 ):
     stage = "preflight"
     feature_name = None
     code = None
     try:
+        points = _centers(positions, x, y)
+        grouped = positions is not None
         doc = None
         entry = None
         pitch = None
@@ -308,6 +365,8 @@ def create(
                 thread_description=entry["Size"],
             )
         native, values = plan(kind, diameter, depth, through, options)
+        if grouped:
+            _check_spacing(points, options.get("recess_diameter") or diameter)
         side = {"Normal": DirectionConstants.igRight, "Reverse": DirectionConstants.igLeft}[
             direction
         ]
@@ -321,6 +380,9 @@ def create(
         plane = doc.RefPlanes.Item(plane_index)
         before = model.Body.Volume
         count = model.Holes.Count
+        if grouped:
+            prior_features = model.Features.Count
+            prior_groups = model.UserDefinedPatterns.Count
         stage = "data"
         if entry:
             values.update(ThreadExternalDiameter=entry["ThreadExternalDiameter"])
@@ -361,12 +423,21 @@ def create(
             neck = _set_neck_chamfer(data, neck_chamfer, shoulder, remaining)
             _verify_chamfer(data.GetNeckChamfer(), neck, "Neck")
         stage = "placement"
-        profile = doc.ProfileSets.Add().Profiles.Add(plane)
-        if (
-            profile.Holes2d.Add(x, y) is None
-            or profile.End(ProfileValidationConstants.igProfileClosed) != 0
-        ):
+        profiles = doc.ProfileSets.Add().Profiles
+        profile = profiles.Add(plane)
+        for cx, cy in points:
+            if profile.Holes2d.Add(cx, cy) is None:
+                raise RuntimeError("Cannot create native hole marker.")
+        if profile.End(ProfileValidationConstants.igProfileClosed) != 0:
             raise RuntimeError("Invalid native hole placement.")
+        # SE2021 splits the profile into one profile per marker at End.
+        if grouped:
+            placements = tuple(profiles)
+            if len(placements) != len(points) or any(
+                math.dist(pr.Holes2d.Item(1).GetCenterPoint(), pt) > 1e-9
+                for pr, pt in zip(placements, points, strict=True)
+            ):
+                raise RuntimeError("Solid Edge did not retain the requested positions.")
         stage = "feature"
         if through:
             hole = model.Holes.AddThroughAllEx(profile, side, data, False)
@@ -375,12 +446,23 @@ def create(
         # Do not constrain or thread a missing, failed or ineffective feature.
         _check_feature(hole, model, count, before)
         feature_name = hole.Name
+        if grouped:
+            stage = "group"
+            group = model.UserDefinedPatterns.AddByProfiles(len(points), placements, hole)
+            feature_name = group.Name
         stage = "dimensions"
         placement = hole.Profile
-        diameter_variable = (
-            placement.Dimensions.Item(1).Formula if placement.Dimensions.Count == 1 else None
-        )
-        drivers = constrain(doc, placement, x, y) if drive_position else {}
+        if grouped:
+            formulas = {dim.Formula for dim in placement.Dimensions}
+            diameter_variable = formulas.pop() if len(formulas) == 1 else None
+            drivers = [constrain(doc, pr, *pt) for pr, pt in zip(placements, points, strict=True)]
+            for pr in placements:
+                pr.Visible = False
+        else:
+            diameter_variable = (
+                placement.Dimensions.Item(1).Formula if placement.Dimensions.Count == 1 else None
+            )
+            drivers = constrain(doc, placement, x, y) if drive_position else {}
         thread_volume = None
         if physical_thread:
             stage = "physical_thread"
@@ -403,24 +485,42 @@ def create(
                 )
         stage = "verification"
         doc.Recompute()
-        if math.dist(placement.Holes2d.Item(1).GetCenterPoint(), (x, y)) > 1e-9:
-            raise RuntimeError("Hole center changed during regeneration.")
-        actual_physical = bool(hole.CreatePhysicalThread)
-        if actual_physical != physical_thread:
-            raise RuntimeError("Physical thread state changed during regeneration.")
-        removed = _check_feature(hole, model, count, before)
-        verify(hole.HoleData, expected)
-        _verify_chamfer(hole.HoleData.GetStartChamfer(), chamfer, "Start")
-        if kind == "counterbore":
-            _verify_chamfer(hole.HoleData.GetNeckChamfer(), neck, "Neck")
-        if not through:
-            verify(hole, {"Depth": depth})
+        if grouped:
+            members = _group_members(
+                group, model, prior_features, prior_groups, points, kind == "tapered"
+            )
+            removed = before - model.Body.Volume
+            if not math.isfinite(removed) or removed <= 0:
+                raise RuntimeError("No material removed by hole group.")
+        else:
+            if math.dist(placement.Holes2d.Item(1).GetCenterPoint(), points[0]) > 1e-9:
+                raise RuntimeError("Hole center changed during regeneration.")
+            removed = _check_feature(hole, model, count, before)
+            members = (hole,)
+        for member in members:
+            if bool(member.CreatePhysicalThread) != physical_thread:
+                raise RuntimeError("Physical thread state changed during regeneration.")
+            hd = member.HoleData
+            verify(hd, expected)
+            _verify_chamfer(hd.GetStartChamfer(), chamfer, "Start")
+            if kind == "counterbore":
+                _verify_chamfer(hd.GetNeckChamfer(), neck, "Neck")
+            if not through:
+                verify(member, {"Depth": depth})
         return dict(
             status="created",
             type="native_hole",
             hole_type=kind,
-            feature=hole.Name,
-            position=[x, y],
+            feature=feature_name,
+            **(
+                dict(
+                    positions=[list(pt) for pt in points],
+                    hole_count=len(points),
+                    native_container="UserDefinedPattern",
+                )
+                if grouped
+                else dict(position=[x, y])
+            ),
             plane_index=plane_index,
             direction=direction,
             extent="through_all" if through else "finite",
@@ -432,7 +532,7 @@ def create(
             start_chamfer=chamfer,
             start_chamfer_skipped=chamfer is None and start_chamfer is None,
             removed_volume_m3=removed,
-            physical_thread=actual_physical,
+            physical_thread=physical_thread,
             thread_pitch_m=pitch,
             thread_removed_volume_m3=thread_volume,
             diameter_variable=diameter_variable or None,

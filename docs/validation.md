@@ -6,6 +6,12 @@
 
 A separate SE2021 run verified 16 native holes after reopening, including eight counterbores. The test covered all five catalog counterbore subtypes, a manually dimensioned counterbore, independent start and neck opt-outs and a physical M6 thread. Measured removal matched calculated volumes for all eight counterbores. All 174 installed ISO Metric counterbore rows had a 60-degree neck angle and a setback smaller than the radial shoulder.
 
+### Multi-position holes
+
+On SE2021 build 221.00.00.114, seven disposable parts reopened with one native hole group each, covering 27 positions across regular, counterbored, countersunk, pointed, tapered and tapped holes, including a physical thread group. The tests verified member status, placement, bore data and hidden profiles. A reverse-direction part combined two single holes and two groups with seven bores in total.
+
+For the [four-point example](native-holes.md#multiple-positions), six position links drove the two pitches. The measured layout changed from 20 by 20 to 24 by 26 mm. A single diameter edit changed all four bores from 3.4 to 3.5 mm. All eight cylindrical faces matched the expected centers and radii after reopening and again after restoration. The changed diameter was a temporary test override.
+
 ## v0.3.0rc2
 
 The [pre-release review](releases/v0.3.0-readiness.md) covers the RC2 live tests, compatibility replay and separate dependency update. The [hole guide](native-holes.md) distinguishes catalog coverage from live geometry checks.

@@ -317,3 +317,99 @@ def test_neck_requires_counterbore(ordered, kind):
 def test_neck_readback_mismatch():
     with pytest.raises(RuntimeError, match="Neck"):
         native._verify_chamfer((1, 0.0005, 60.0), dict(offset_m=0.0004, angle_deg=60.0), "Neck")
+
+
+@pytest.mark.parametrize(
+    "positions",
+    [
+        [],
+        [[0, 0]],
+        [[0, 0], [0.01]],
+        [[0, 0], [0.01, 0.01, 0.01]],
+        [[0.01, 0], [0.01, 0]],
+        [[0, 0], [float("inf"), 0.01]],
+        [[0, 0], [float("nan"), 0]],
+        [[0, 0], [True, 0]],
+        [[0, 0], [0.006, 0]],
+    ],
+)
+def test_bad_groups_before_com(ordered, positions):
+    doc, _, _ = ordered
+    res = tools.create_hole(hole_type="regular", diameter=0.006, depth=0.008, positions=positions)
+    assert res["stage"] == "preflight" and not res["may_have_modified"]
+    assert not doc.mock_calls
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        dict(x=0.001),
+        dict(y=0.001),
+        dict(hole_type=None),
+        dict(hole_type="counterbore", recess_diameter=0.012, counterbore_depth=0.002),
+    ],
+)
+def test_ambiguous_or_overlapping_recess(ordered, extra):
+    doc, _, _ = ordered
+    kw = dict(hole_type="regular", diameter=0.006, depth=0.008, positions=[[0, 0], [0.01, 0]])
+    res = tools.create_hole(**(kw | extra))
+    assert "error" in res and not doc.mock_calls
+
+
+@pytest.mark.parametrize(
+    "failure", [None, "missing", "uncut", "misplaced", "wrong_count", "native"]
+)
+def test_one_native_group(ordered, failure):
+    doc, model, seed = ordered
+    points = [[0.0, 0.0], [0.02, 0.0]]
+    profiles = doc.ProfileSets.Add.return_value.Profiles
+    second = MagicMock()
+    second.Holes2d.Item.return_value.GetCenterPoint.return_value = (0.02, 0.0)
+    profiles.__iter__.return_value = [seed.Profile, second]
+    seed.Profile.Dimensions.__iter__.return_value = [MagicMock(Formula="SharedDiameter")] * 2
+    doc.Variables.GetDisplayName.return_value = "PositionX"
+    model.Features.Count = 1
+    patterns = model.UserDefinedPatterns
+    patterns.Count = 0
+    member = MagicMock(
+        Status=seed.Status,
+        Profile=second,
+        CreatePhysicalThread=False,
+        Depth=seed.Depth,
+        HoleData=seed.HoleData,
+    )
+    for h in [seed, member]:
+        h.Faces.return_value.Count = 1
+    group = MagicMock(Name=seed.Name, Status=seed.Status)
+    group.GetInputFeatures.return_value = (seed, member)
+    group.GetNumberOfOccurrences.return_value = (2, 2)
+
+    def group_profiles(n, items, hole):
+        assert n == 2 and items == (seed.Profile, second) and hole is seed
+        model.Features.Count += 1
+        patterns.Count += 1
+        if failure == "missing":
+            group.GetInputFeatures.return_value = (seed,)
+        if failure == "uncut":
+            member.Faces.return_value.Count = 0
+        if failure == "misplaced":
+            second.Holes2d.Item.return_value.GetCenterPoint.return_value = (0.0, 0.0)
+        if failure == "wrong_count":
+            model.Features.Count += 1
+        if failure == "native":
+            raise RuntimeError("group creation failed")
+        return group
+
+    patterns.AddByProfiles.side_effect = group_profiles
+    result = tools.create_hole(hole_type="regular", diameter=0.006, depth=0.008, positions=points)
+    model.Holes.AddFiniteEx.assert_called_once()
+    patterns.AddByProfiles.assert_called_once()
+    if failure:
+        assert result["recovery_required"] and result["may_have_modified"]
+        assert result["stage"] == ("group" if failure == "native" else "verification")
+        return
+    assert result["native_container"] == "UserDefinedPattern"
+    assert result["positions"] == points and result["hole_count"] == 2
+    assert result["diameter_variable"] == "SharedDiameter"
+    assert result["position_variables"] == [{}, {"x": "PositionX"}]
+    assert not seed.Profile.Visible and not second.Visible

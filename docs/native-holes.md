@@ -2,6 +2,28 @@
 
 This release extends the existing tool. Omitting `hole_type` preserves the old calls, including the circular cutout used by default. Set `hole_type` to opt into a native Hole on a writable single-model Ordered Part. All distances are in metres and angles are in degrees. Place the reference plane at the entry surface. Choose a recess smaller than the available local stock and leave room for the bore.
 
+## Multiple positions
+
+Give `positions` instead of x and y to create one editable hole group. This example uses a **sample** 20 by 20 mm mounting layout. Confirm the actual mounting pitch and screw size from the part drawing.
+
+~~~json
+{
+  "method": "through_all",
+  "hole_type": "counterbore",
+  "hole_size": "M3",
+  "positions": [[-0.010, -0.010], [0.010, -0.010],
+                [0.010, 0.010], [-0.010, 0.010]]
+}
+~~~
+
+Supply at least two distinct [x, y] pairs in metres on one reference plane. They share the hole definition, extent, direction and chamfers. Nonzero x or y alongside positions is rejected. Bore or recess circles must have positive clearance from each other. Check the stock, edges, chamfers, taper and other features separately. If a call fails after placement, inspect the model for partial changes before retrying.
+
+In Ordered Solid Edge 2021, one Hole entry appears in the feature tree. Internally it is a native UserDefinedPattern with a Hole seed and an input Hole for each center. For COM inspection use the model's UserDefinedPatterns collection and GetInputFeatures. Counting only the top-level Holes collection misses grouped holes. This uses a different method from the guarded rectangular pattern command.
+
+The result includes `native_container`, `hole_count`, `positions` and an ordered list of `position_variables`. Grouped placements are always dimensioned and hidden. Each point has independent driving lengths for its nonzero offsets. The sign follows the original side of each axis. A point at the origin is fixed. The shared `diameter_variable` is returned when available.
+
+For a centered rectangle, use se_link_dimension to link the other three X magnitudes to the first X and the other three Y magnitudes to the first Y. Preview and check each link. Changing the first X offset to 12 mm then gives 24 mm horizontal pitch. Changing the first Y offset to 13 mm gives 26 mm vertical pitch. These links are optional so arbitrary layouts stay independently editable.
+
 ## ISO Metric hole sizes
 
 Give `hole_size` instead of manual bore and recess dimensions. For example, this places a through hole for an M6 socket head screw.

@@ -69,8 +69,14 @@ def create_hole(
     | None = None,
     start_chamfer: bool | None = None,
     neck_chamfer: bool | None = None,
+    positions: list[list[float]] | None = None,
 ) -> dict[str, Any]:
-    """Create a hole at (x, y) on a reference plane.
+    """Create a hole at (x, y) or one native group at multiple positions.
+
+    For a native hole_type, pass positions=[[x1,y1],[x2,y2],...] in metres
+    instead of x/y. Use at least two distinct, non-overlapping centers on
+    one plane. All share one Hole definition in one UserDefinedPattern tree
+    entry. Every grouped position is dimensioned. Drivers follow input order.
 
     Meters, angles in degrees. Omit hole_type for legacy methods. Set hole_type
     for native Ordered single-model holes. Use finite with positive depth, or
@@ -156,6 +162,7 @@ def create_hole(
             hole_fit,
             start_chamfer,
             neck_chamfer,
+            positions,
         )
     if (
         thread_size is not None
@@ -163,6 +170,7 @@ def create_hole(
         or thread_standard is not None
         or start_chamfer is not None
         or neck_chamfer is not None
+        or positions is not None
         or physical_thread
         or drive_position
         or any(v is not None for v in options.values())
