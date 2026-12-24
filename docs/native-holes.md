@@ -2,6 +2,28 @@
 
 This release extends the existing tool. Omitting `hole_type` preserves the old calls, including the circular cutout used by default. Set `hole_type` to opt into a native Hole on a writable single-model Ordered Part. All distances are in metres and angles are in degrees. Place the reference plane at the entry surface. Choose a recess smaller than the available local stock and leave room for the bore.
 
+## Edge-driven mounting layout
+
+Use `edge_layout` for a 2 by 2 group with four driving dimensions. Values in metres give the distance from the left edge, distance from the bottom edge, horizontal spacing and vertical spacing, in that order. The first two distances locate the lower left center. Two horizontal and two vertical alignment relations keep the rows and columns aligned.
+
+This example assumes plane 5 lies on the front face with its normal pointing out of the part. Use the actual plane index and inward cutting direction for your part.
+
+~~~json
+{
+  "method": "through_all",
+  "plane_index": 5,
+  "direction": "Reverse",
+  "hole_type": "regular",
+  "hole_size": "M3",
+  "hole_fit": "loose",
+  "edge_layout": [0.025, 0.025, 0.020, 0.030]
+}
+~~~
+
+The selected plane must coincide with one rectangular face whose four straight outer edges follow the local sketch axes. Left and bottom mean minimum local X and Y. The tool includes those two model edges as construction geometry. Use this option alone, omitting `positions`, `x` and `y`. The tool checks spacing and outer edge clearance for the bore or recess. Check existing cuts, chamfers and other interference separately.
+
+The result gives the centers in order from lower left to lower right, upper right and upper left. For this mode, `position_variables` is a mapping with keys `left`, `bottom`, `pitch_x` and `pitch_y`. Edit the returned variables to move the group or adjust the pitch. The placement profiles stay hidden.
+
 ## Multiple positions
 
 Give `positions` instead of x and y to create one editable hole group. This example uses a **sample** 20 by 20 mm mounting layout. Confirm the actual mounting pitch and screw size from the part drawing.

@@ -8,6 +8,8 @@ A separate SE2021 run verified 16 native holes after reopening, including eight 
 
 ### Multi-position holes
 
+On a 100 mm cube in SE2021, [edge-driven groups](native-holes.md#edge-driven-mounting-layout) used M3 loose clearance holes with offsets of 25 and 25 mm and pitches of 20 and 30 mm, then M3 counterbores on a separate copy with offsets of 17 and 21 mm and pitches of 22 and 35 mm. After reopening, increasing the width to 104 mm preserved the edge distances. Each of the four driving dimensions was then increased by 1 mm in turn and the centers checked after regeneration. Overlapping and out-of-bounds inputs failed before placement.
+
 On SE2021 build 221.00.00.114, seven disposable parts reopened with one native hole group each, covering 27 positions across regular, counterbored, countersunk, pointed, tapered and tapped holes, including a physical thread group. The tests verified member status, placement, bore data and hidden profiles. A reverse-direction part combined two single holes and two groups with seven bores in total.
 
 For the [four-point example](native-holes.md#multiple-positions), six position links drove the two pitches. The measured layout changed from 20 by 20 to 24 by 26 mm. A single diameter edit changed all four bores from 3.4 to 3.5 mm. All eight cylindrical faces matched the expected centers and radii after reopening and again after restoration. The changed diameter was a temporary test override.

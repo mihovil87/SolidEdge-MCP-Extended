@@ -13,7 +13,7 @@ from ..constants import (
     ProfileValidationConstants,
 )
 from ..errors import error_result
-from . import _hole_catalog
+from . import _hole_catalog, _hole_layout
 from . import _thread_catalog as catalog
 
 # Interior VT_ERROR/DISP_E_PARAMNOTFOUND slots can silently discard later values.
@@ -310,11 +310,14 @@ def create(
     start_chamfer=None,
     neck_chamfer=None,
     positions=None,
+    edge_layout=None,
 ):
     stage = "preflight"
     feature_name = None
     code = None
     try:
+        if edge_layout is not None:
+            _hole_layout.validate(edge_layout, positions, x, y)
         points = _centers(positions, x, y)
         grouped = positions is not None
         doc = None
@@ -365,8 +368,9 @@ def create(
                 thread_description=entry["Size"],
             )
         native, values = plan(kind, diameter, depth, through, options)
+        clearance = options.get("recess_diameter") or diameter
         if grouped:
-            _check_spacing(points, options.get("recess_diameter") or diameter)
+            _check_spacing(points, clearance)
         side = {"Normal": DirectionConstants.igRight, "Reverse": DirectionConstants.igLeft}[
             direction
         ]
@@ -378,6 +382,10 @@ def create(
             raise ValueError("Use one model and an existing reference plane.")
         model = doc.Models.Item(1)
         plane = doc.RefPlanes.Item(plane_index)
+        if edge_layout is not None:
+            points, edges = _hole_layout.locate(model, plane, edge_layout, clearance)
+            _check_spacing(points, clearance)
+            grouped = True
         before = model.Body.Volume
         count = model.Holes.Count
         if grouped:
@@ -425,6 +433,8 @@ def create(
         stage = "placement"
         profiles = doc.ProfileSets.Add().Profiles
         profile = profiles.Add(plane)
+        if edge_layout is not None:
+            _hole_layout.include(profile, edges)
         for cx, cy in points:
             if profile.Holes2d.Add(cx, cy) is None:
                 raise RuntimeError("Cannot create native hole marker.")
@@ -455,7 +465,12 @@ def create(
         if grouped:
             formulas = {dim.Formula for dim in placement.Dimensions}
             diameter_variable = formulas.pop() if len(formulas) == 1 else None
-            drivers = [constrain(doc, pr, *pt) for pr, pt in zip(placements, points, strict=True)]
+            if edge_layout is not None:
+                drivers = _hole_layout.constrain(doc, placements, points, edge_layout)
+            else:
+                drivers = [
+                    constrain(doc, pr, *pt) for pr, pt in zip(placements, points, strict=True)
+                ]
             for pr in placements:
                 pr.Visible = False
         else:
@@ -537,6 +552,7 @@ def create(
             thread_removed_volume_m3=thread_volume,
             diameter_variable=diameter_variable or None,
             position_variables=drivers,
+            **({"edge_layout": edge_layout} if edge_layout is not None else {}),
         )
     except Exception as exc:
         if stage == "preflight":
