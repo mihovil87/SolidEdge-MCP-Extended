@@ -2,7 +2,9 @@
 
 ## v0.3.0
 
-[Stable v0.3.0](releases/v0.3.0.md) preserves the RC2 modelling implementation and uses the reviewed Docutils 0.23.2 pin. The results below distinguish live CAD checks from offline dependency tests.
+[Stable v0.3.0](releases/v0.3.0.md) extends the RC2 modelling implementation with native entry chamfers and uses the reviewed Docutils 0.23.2 pin. The results below distinguish live CAD checks from offline dependency tests.
+
+A separate SE2021 run with the start chamfer change verified 16 native holes after reopening. It included catalog offsets, a sharp entry control and a physical M6 thread.
 
 ## v0.3.0rc2
 

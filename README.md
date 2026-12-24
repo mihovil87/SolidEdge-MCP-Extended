@@ -14,7 +14,7 @@ SolidEdge-MCP-Extended connects an AI assistant to the copy of Siemens Solid Edg
 
 ## Native holes in v0.3.0
 
-For a mounting plate, ask for a through hole for an M6 socket head screw. With ISO Metric defaults, `create_hole` selects a 6.6 mm clearance bore and an 11 mm counterbore 6.8 mm deep. Choose a countersink for a conical seat. Verify the available stock before cutting.
+For a mounting plate, ask for a through hole for an M6 socket head screw. With ISO Metric defaults, `create_hole` selects a 6.6 mm clearance bore and an 11 mm counterbore 6.8 mm deep. Native holes include a [start chamfer](docs/native-holes.md#entry-chamfers) by default. Choose a countersink for a conical seat. Verify the available stock before cutting.
 
 On single-model Ordered Parts, you can drive hole positions, link bore diameters and choose metric M threads from seven installed catalogs. Physical threads are optional. See the [native Hole examples](docs/native-holes.md) and [scope limits](docs/known-limitations.md).
 

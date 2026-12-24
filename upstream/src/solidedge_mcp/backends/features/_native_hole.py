@@ -178,6 +178,38 @@ def _check_feature(hole, model, count, before):
     return removed
 
 
+def _set_start_chamfer(data, enabled, limit):
+    active, offset, angle = data.GetStartChamfer()
+    if enabled is False:
+        if active:
+            data.SetStartChamfer(0, offset, angle)
+        return None
+    if offset == angle == 0:
+        offset, angle = 0.0004, 45.0
+    if not (0 < offset < math.inf and 0 < angle < 90):
+        raise ValueError("Invalid native start chamfer.")
+    if offset >= limit:
+        if enabled is None:
+            if active:
+                data.SetStartChamfer(0, offset, angle)
+            return None
+        raise ValueError("Start chamfer exceeds entry depth. Use start_chamfer=false.")
+    data.SetStartChamfer(1, offset, angle)
+    return dict(offset_m=offset, angle_deg=angle)
+
+
+def _verify_start_chamfer(data, expected):
+    enabled, offset, angle = data.GetStartChamfer()
+    if bool(enabled) != bool(expected) or (
+        expected
+        and not (
+            math.isclose(offset, expected["offset_m"], abs_tol=1e-10)
+            and math.isclose(angle, expected["angle_deg"], abs_tol=1e-8)
+        )
+    ):
+        raise RuntimeError("Start chamfer changed during regeneration.")
+
+
 def _physical_thread(hole):
     return hole.CreatePhysicalThreadAndReturnStatus(True)
 
@@ -200,6 +232,7 @@ def create(
     hole_size=None,
     hole_subtype=None,
     hole_fit=None,
+    start_chamfer=None,
 ):
     stage = "preflight"
     feature_name = None
@@ -291,7 +324,11 @@ def create(
                 if field in expected:
                     setattr(data, field, expected[field])
             expected.update(selection)
+        stage = "start_chamfer"
+        limit = values.get("CounterboreDepth", math.inf if through else depth)
+        chamfer = _set_start_chamfer(data, start_chamfer, limit)
         verify(data, expected)
+        _verify_start_chamfer(data, chamfer)
         stage = "placement"
         profile = doc.ProfileSets.Add().Profiles.Add(plane)
         if (
@@ -342,6 +379,7 @@ def create(
             raise RuntimeError("Physical thread state changed during regeneration.")
         removed = _check_feature(hole, model, count, before)
         verify(hole.HoleData, expected)
+        _verify_start_chamfer(hole.HoleData, chamfer)
         if not through:
             verify(hole, {"Depth": depth})
         return dict(
@@ -356,6 +394,8 @@ def create(
             depth=None if through else depth,
             diameter=diameter,
             verified_data=expected,
+            start_chamfer=chamfer,
+            start_chamfer_skipped=chamfer is None and start_chamfer is None,
             removed_volume_m3=removed,
             physical_thread=actual_physical,
             thread_pitch_m=pitch,

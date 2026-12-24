@@ -23,9 +23,15 @@ The installed ISO Metric workbook supplies these defaults for M6 with normal fit
 
 Use `hole_fit` to choose close (H12), normal (H13, default) or loose (H14). Other counterbore subtypes are hex (4016/4017/4018), cheese (1207), pan (7045) and shoulder (7379). For shoulder screws, specify the thread size. For an exact 6 mm drill use regular with `"hole_subtype": "drill", "hole_size": "6"`. For dowel use the same numeric millimetre convention and explicitly select nominal, clearance, press or transitional fit.
 
-Specify finite depth in metres or choose through_all. Chamfers are optional in the workbook and are omitted here. Missing or ambiguous rows fail before placement. Check `verified_data` for the native Standard, SubType, Size, Fit and dimensions. For tapped holes use `thread_size` separately.
+Specify finite depth in metres or choose through_all. The tool applies a native start chamfer by default. See [entry chamfers](#entry-chamfers). Missing or ambiguous rows fail before placement. Check `verified_data` for the native Standard, SubType, Size, Fit and dimensions. For tapped holes use `thread_size` separately.
 
 On Solid Edge 2021 build 221.00.00.114, lookup and dimensional validation covered 310 Simple, 174 Counterbore and 30 Countersink rows. A separate live run created 12 holes across all nine subtypes, checked removed volumes, then saved and reopened the part to verify feature status and HoleData.
+
+## Entry chamfers
+
+In v0.3.0, native `hole_type` calls enable the entry chamfer using the values Solid Edge loads from the selected catalog. If Solid Edge supplies zero for both values, including manual holes, the fallback is 0.4 mm at 45°. Set `start_chamfer=false` for a sharp entry. End and neck chamfers remain unchanged. Legacy calls without `hole_type` retain their existing geometry.
+
+The result gives the verified offset in metres and the angle in degrees. Automatic mode reports `start_chamfer_skipped=true` when the known finite or counterbore depth cannot accommodate the offset. Check available stock and edge clearances separately. A 90° countersink can absorb a 45° start chamfer without additional material removal.
 
 ## Two manual examples
 

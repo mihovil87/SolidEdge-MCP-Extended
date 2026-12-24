@@ -67,6 +67,7 @@ def create_hole(
         "normal", "close", "loose", "exact", "nominal", "clearance", "press", "transitional"
     ]
     | None = None,
+    start_chamfer: bool | None = None,
 ) -> dict[str, Any]:
     """Create a hole at (x, y) on a reference plane.
 
@@ -79,7 +80,11 @@ def create_hole(
     pan or shoulder. Default hole_fit is normal (H13), also close (H12) or loose
     (H14). For regular drill or dowel use a mm string like "6" and explicit
     hole_subtype. Drill fit is exact. Dowel requires nominal, clearance, press
-    or transitional. Depth is independent. No automatic chamfers.
+    or transitional. Depth is independent. Native holes default to a start chamfer
+    using the selected Solid Edge values or 0.4 mm at 45 degrees if unspecified.
+    Set start_chamfer=false to disable. A matching countersink can absorb the cut.
+    Auto skips when the known entry depth is too short. Check local stock and edge
+    clearance separately. Legacy methods without hole_type keep their previous behavior.
     Manual recesses need recess_diameter plus counterbore_depth or countersink_angle.
     Pointed: bottom_angle and optional depth_reference (default shoulder).
     Tapered: taper_angle, taper_ratio or taper_r and taper_l, referenced at top by
@@ -146,11 +151,13 @@ def create_hole(
             hole_size,
             hole_subtype,
             hole_fit,
+            start_chamfer,
         )
     if (
         thread_size is not None
         or any(v is not None for v in (hole_size, hole_subtype, hole_fit))
         or thread_standard is not None
+        or start_chamfer is not None
         or physical_thread
         or drive_position
         or any(v is not None for v in options.values())

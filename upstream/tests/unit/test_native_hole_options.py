@@ -93,6 +93,12 @@ def ordered(monkeypatch):
     model.Body.Volume = 0.001
     model.Holes.Count = 0
     data = doc.HoleDataCollection.Add.return_value
+    data.GetStartChamfer.return_value = (0, 0.0, 0.0)
+
+    def set_chamfer(*args):
+        data.GetStartChamfer.return_value = args
+
+    data.SetStartChamfer.side_effect = set_chamfer
     data.HoleType = 33
     data.HoleDiameter = 0.006
     data.BottomAngle = 0.0
@@ -215,3 +221,42 @@ def test_thread_failure_preserves_bore_and_native_code(ordered, monkeypatch):
     hole.CreatePhysicalThreadAndReturnStatus.assert_called_once_with(True)
     doc.Recompute.assert_called_once()
     hole.Delete.assert_not_called()
+
+
+@pytest.mark.parametrize("offset,expected", [(0.0, 0.0004), (0.0006, 0.0006)])
+def test_default_start_chamfer(ordered, offset, expected):
+    _, _, hole = ordered
+    data = hole.HoleData
+    data.GetStartChamfer.return_value = (0, offset, 45.0 if offset else 0.0)
+    result = tools.create_hole(hole_type="regular", diameter=0.006, depth=0.008)
+    assert result["start_chamfer"] == dict(offset_m=expected, angle_deg=45.0)
+    assert not result["start_chamfer_skipped"]
+    data.SetStartChamfer.assert_called_once_with(1, expected, 45.0)
+
+
+def test_disable_start_chamfer(ordered):
+    _, _, hole = ordered
+    result = tools.create_hole(
+        hole_type="regular", diameter=0.006, depth=0.008, start_chamfer=False
+    )
+    assert result["start_chamfer"] is None and not result["start_chamfer_skipped"]
+    hole.HoleData.SetStartChamfer.assert_not_called()
+
+
+def test_shallow_entry_skips_auto(ordered):
+    _, _, hole = ordered
+    hole.Depth = 0.0003
+    result = tools.create_hole(hole_type="regular", diameter=0.006, depth=hole.Depth)
+    assert result["start_chamfer_skipped"] and result["start_chamfer"] is None
+    hole.HoleData.SetStartChamfer.assert_not_called()
+
+
+def test_start_chamfer_readback_failure(ordered):
+    _, _, hole = ordered
+    hole.HoleData.SetStartChamfer.side_effect = None
+    result = tools.create_hole(hole_type="regular", diameter=0.006, depth=0.008)
+    assert result["stage"] == "start_chamfer" and result["recovery_required"]
+
+
+def test_legacy_rejects_explicit_chamfer():
+    assert "error" in tools.create_hole(diameter=0.006, depth=0.008, start_chamfer=True)
