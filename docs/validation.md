@@ -1,5 +1,9 @@
 # Validation scope
 
+## v0.3.0
+
+[Stable v0.3.0](releases/v0.3.0.md) preserves the RC2 modelling implementation and uses the reviewed Docutils 0.23.2 pin. The results below distinguish live CAD checks from offline dependency tests.
+
 ## v0.3.0rc2
 
 The [pre-release review](releases/v0.3.0-readiness.md) covers the RC2 live tests, compatibility replay and separate dependency update. The [hole guide](native-holes.md) distinguishes catalog coverage from live geometry checks.

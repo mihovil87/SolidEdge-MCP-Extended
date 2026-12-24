@@ -2,7 +2,9 @@
 
 Notable changes, newest first. Dates are the day the entry landed on the branch.
 
-## Unreleased
+## 0.3.0 · 24 December 2026
+
+- Promote the RC2 native hole implementation with 21 optional create_hole inputs since v0.2.0. See the [stable notes](../docs/releases/v0.3.0.md).
 
 - Update the Windows pin and uv lock for Docutils from 0.22.4 to 0.23.2 after two writer advisories. See the [dependency review](../docs/releases/v0.3.0-readiness.md#dependency-review).
 - Document the catalog fit label retained after a shared bore diameter edit.

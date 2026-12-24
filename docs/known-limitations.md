@@ -1,6 +1,6 @@
 # Known limitations
 
-## v0.3.0rc2 scope
+## v0.3.0 scope
 
 The [native Hole extension](native-holes.md) targets a writable, single-model Ordered Part. It uses the active document. Check the target and place the reference plane at the intended entry surface. Avoid switching documents while a tool runs. A healthy feature and a net volume decrease alone cannot establish full recess depth, edge clearance or machining suitability.
 

@@ -1,34 +1,26 @@
 # SolidEdge-MCP-Extended
 
-**Local candidate v0.3.0rc2** · [Candidate notes](docs/releases/v0.3.0rc2.md) · [Installation](#quick-start)
+**Stable v0.3.0** · [Release notes](docs/releases/v0.3.0.md) · [Installation](#quick-start)
 
-[![Stable release](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0)
+[![Stable release](https://img.shields.io/badge/release-v0.3.0-blue)](docs/releases/v0.3.0.md)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](#requirements)
 [![Validation](https://img.shields.io/badge/live%20validation-Solid%20Edge%202021-blue)](docs/validation.md)
 [![M8ven Score](https://m8ven.ai/badge/mcp/mihovil87/solidedge-mcp-extended)](https://m8ven.ai/mcp/mihovil87/solidedge-mcp-extended?s=readme)
 
-**[Download v0.2.0 for Windows (ZIP)](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip)** · [SHA-256 checksum](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/download/v0.2.0/SolidEdge-MCP-Extended-v0.2.0.zip.sha256) · [Installation](#quick-start) · [Release notes](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases/tag/v0.2.0)
+[GitHub releases](https://github.com/mihovil87/SolidEdge-MCP-Extended/releases) · [Validation](docs/validation.md) · [Security guidance](SECURITY.md)
 
 SolidEdge-MCP-Extended connects an AI assistant to the copy of Siemens Solid Edge running on your Windows desktop. It runs locally as a Model Context Protocol (MCP) server. You can ask your assistant to build a part, inspect a sketch or change a dimension, then open the feature in Solid Edge and edit it yourself.
 
-## Latest stable release · v0.2.0
+## Native holes in v0.3.0
 
-Say you’re designing a mounting plate. You want the four pockets to move apart when the plate gets wider, but you want their diameter to stay the same. In v0.2.0, you can link the horizontal pitch to the plate width and give the diameter its own driving dimension.
+For a mounting plate, ask for a through hole for an M6 socket head screw. With ISO Metric defaults, `create_hole` selects a 6.6 mm clearance bore and an 11 mm counterbore 6.8 mm deep. Choose a countersink for a conical seat. Verify the available stock before cutting.
 
-We tested that idea on a notched plate and a disc. We changed dimensions, measured the results, restored the original values and reopened both parts. [See what we measured](docs/integrated-validation.md) or try the [four-pocket grid](examples/grid-preview.json) and [six-cut ring](examples/ring-preview.json) previews.
+On single-model Ordered Parts, you can drive hole positions, link bore diameters and choose metric M threads from seven installed catalogs. Physical threads are optional. See the [native Hole examples](docs/native-holes.md) and [scope limits](docs/known-limitations.md).
 
-The release includes **140 tools**. We added [17 tools](#the-17-tools-we-added) to the 123 core tools from [Tyler Wagler’s SolidEdge-MCP](https://github.com/tylerwagler/SolidEdge-MCP). Six of our additions are new in v0.2.0.
+**Check the bore after editing.** Direct diameter changes can leave the original catalog fit label in place. See [driving dimensions](docs/native-holes.md#driving-dimensions).
 
-## Release candidate · v0.3.0rc2
-
-[The second release candidate](docs/releases/v0.3.0rc2.md) extends `create_hole` on single-model Ordered Parts. Use `hole_size` to select ISO Metric dimensions automatically. For a recessed screw seat, choose `counterbore` for a flat bottom or `countersink` for a cone. You can drive position with sketch dimensions, link bore diameters and select metric M threads from seven installed catalogs. Physical threads are optional.
-
-The stable v0.2.0 download above predates these options. See the [native Hole examples](docs/native-holes.md), [RC2 validation and dependency review](docs/releases/v0.3.0-readiness.md) and [scope limits](docs/known-limitations.md).
-
-**Before editing a catalog hole**, check the actual bore against its fit. A direct diameter edit can leave the original fit label in place. See [driving dimensions](docs/native-holes.md#driving-dimensions).
-
-The review branch updates Docutils to 0.23.2 after RC2. Existing RC2 installations retain their original dependencies. See the [dependency review](docs/releases/v0.3.0-readiness.md#dependency-review).
+The release includes **140 tools**. We added [17 tools](#the-17-tools-we-added) to the 123 core tools from [Tyler Wagler’s SolidEdge-MCP](https://github.com/tylerwagler/SolidEdge-MCP). The new hole options extend an existing tool.
 
 ## Requirements
 
@@ -40,17 +32,17 @@ Run Solid Edge and the client under the same Windows account in the same desktop
 
 ## Quick start
 
-### 1. Verify and extract the candidate
+### 1. Verify and extract the release
 
-The GitHub links above are for stable v0.2.0. Use the separately supplied RC2 ZIP and its matching SHA-256 file for this build. Verify the checksum against a trusted copy before installation. Open PowerShell in their folder.
+Use the v0.3.0 ZIP and its matching SHA-256 file. Verify the checksum against a trusted copy before installation. Open PowerShell in their folder.
 
 ```powershell
-$zip = 'SolidEdge-MCP-Extended-v0.3.0rc2.zip'
+$zip = 'SolidEdge-MCP-Extended-v0.3.0.zip'
 $listed = ((Get-Content -LiteralPath "$zip.sha256" -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
 $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash
 if ($actual -ne $listed) { throw 'Checksum mismatch. Stop installation.' }
 Expand-Archive -LiteralPath $zip -DestinationPath . -ErrorAction Stop
-Set-Location -LiteralPath '.\SolidEdge-MCP-Extended-v0.3.0rc2'
+Set-Location -LiteralPath '.\SolidEdge-MCP-Extended-v0.3.0'
 ```
 
 If you’re upgrading, keep your previous folder and Python environment until you’ve tested the new installation.
@@ -80,7 +72,7 @@ Choose the format your client uses. Each command **prints a configuration with y
 
 ```powershell
 $root = (Get-Location).Path
-(Get-Content -LiteralPath '.\examples\codex-config.toml' -Raw).Replace('C:\Projects\SolidEdge-MCP-Extended-v0.3.0rc2', $root)
+(Get-Content -LiteralPath '.\examples\codex-config.toml' -Raw).Replace('C:\Projects\SolidEdge-MCP-Extended-v0.3.0', $root)
 ```
 
 **Clients that use an `mcpServers` JSON object** — Run this block and merge the `solidedge-extended` entry into your existing `mcpServers` object.
@@ -149,7 +141,7 @@ The expected volume is **48,000 mm³**. If you change PlateWidth to 110 mm, the 
 
 The [tool guide](docs/tools.md) covers arguments and examples. The [upstream README](upstream/README.md) covers the core tools. When calling tools directly, use **metres** for lengths unless the tool specifies another unit. For example, 6 mm is `0.006` m.
 
-## What to watch for in v0.2.0
+## What to watch for in v0.3.0
 
 - **Sketches.** A closed profile can still move. The constraint reader lists relations and dimensions but does not report numerical degrees of freedom. Dimensions can stay visible after you leave a sketch.
 - **Feature edits.** Always specify the action and target when using `manage_feature`. Omitting both can request deletion of the first feature. Avoid rotating or scaling constrained sketches through `sketch_modify` until you’ve verified that the relationships survive.

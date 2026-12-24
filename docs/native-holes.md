@@ -1,10 +1,10 @@
 # Native holes in create_hole
 
-This release candidate extends the existing tool. Omitting `hole_type` preserves the old calls, including the circular cutout used by default. Set `hole_type` to opt into a native Hole on a writable single-model Ordered Part. All distances are in metres and angles are in degrees. Place the reference plane at the entry surface. Choose a recess smaller than the available local stock and leave room for the bore.
+This release extends the existing tool. Omitting `hole_type` preserves the old calls, including the circular cutout used by default. Set `hole_type` to opt into a native Hole on a writable single-model Ordered Part. All distances are in metres and angles are in degrees. Place the reference plane at the entry surface. Choose a recess smaller than the available local stock and leave room for the bore.
 
-## ISO Metric hole sizes in RC2
+## ISO Metric hole sizes
 
-This option requires a build after RC1. Give `hole_size` instead of manual bore and recess dimensions. For example, this places a through hole for an M6 socket head screw.
+Give `hole_size` instead of manual bore and recess dimensions. For example, this places a through hole for an M6 socket head screw.
 
 ~~~json
 {
