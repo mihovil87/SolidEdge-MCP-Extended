@@ -12,7 +12,7 @@ This roadmap describes the intended direction of SolidEdge-MCP-Extended. All fut
 | v0.1.4rc3 | SE2021 support scope excludes MCP rectangular pattern creation and preserves the 134-tool interface | Final release candidate accepted |
 | v0.1.4 | Stable metadata and package prepared from accepted rc3 | Released; stable deployment and read-only smoke test accepted on SE2021 |
 | v0.2.0 | Geometric selection, advanced native parametric sketches, shared driving variables, multi-profile cutouts | [Integrated development validation passed](integrated-validation.md). [v0.2.0 release notes](releases/v0.2.0.md) |
-| v0.3.0 | Native Ordered Part holes, driving dimensions and metric M threads | [Development scope frozen](native-hole-validation.md). [RC2 adds ISO Metric clearance and recess selection](releases/v0.3.0rc2.md) |
+| v0.3.0 | Native Ordered Part holes, driving dimensions and metric M threads | [RC2 validation and dependency review](releases/v0.3.0-readiness.md) completed locally. Stable packaging remains pending |
 | v0.4.0 | Assembly relationships, component verification and interference detection | Planned |
 | v0.5.0 | Native engineering drawings, dimension retrieval, BOM and drawing updates | Planned |
 | v0.6.0 | Physical properties, interoperability and wider compatibility checks | Planned |

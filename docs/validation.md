@@ -2,7 +2,7 @@
 
 ## v0.3.0rc2
 
-The [second candidate](releases/v0.3.0rc2.md) adds ISO Metric lookup. The [hole guide](native-holes.md) distinguishes catalog coverage from live geometry checks.
+The [pre-release review](releases/v0.3.0-readiness.md) covers the RC2 live tests, compatibility replay and separate dependency update. The [hole guide](native-holes.md) distinguishes catalog coverage from live geometry checks.
 
 ## v0.3.0rc1
 

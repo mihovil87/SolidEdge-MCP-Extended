@@ -4,6 +4,7 @@
 
 The [native Hole extension](native-holes.md) targets a writable, single-model Ordered Part. It uses the active document. Check the target and place the reference plane at the intended entry surface. Avoid switching documents while a tool runs. A healthy feature and a net volume decrease alone cannot establish full recess depth, edge clearance or machining suitability.
 
+- A shared diameter can change while the original Size and Fit labels persist after reopening. Verify the [actual bore against the catalog](native-holes.md#driving-dimensions) after editing.
 - Catalog lookup covers ISO Metric simple holes and recesses, plus metric M threads in the seven listed SE2021 workbooks. A size match does not establish fit, tolerances or suitability. Pipe and specialty threads, external threads and custom catalog locations are outside this scope.
 - The extended route supports finite and selected through-all cases. It does not add body selection, assembly features, Synchronous operations, mixed hole treatments or native pattern creation. Existing legacy methods keep their prior behavior.
 - Driving lengths use positive magnitudes. Zero offsets stay on their axes. Position changes were measured on the tested profiles. No numerical solver freedom count was obtained.

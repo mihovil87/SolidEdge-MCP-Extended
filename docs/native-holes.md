@@ -114,6 +114,8 @@ With drive_position enabled, construction lines start at a fixed origin. Horizon
 
 Use manage_variable with action set to change each returned name. For shared diameters, use se_link_dimension with the dependent diameter_variable as target, the source diameter_variable as formula and the current equal bore diameter as expected_m. Preview before applying. Only edit the source thereafter. A missing diameter variable returns null. The tapped fixture had no usable diameter formula. Discover names from each result. They vary by document.
 
+**A diameter edit does not reselect the fit.** On SE2021, changing the shared diameter of three ISO Metric M6 bores from 6.6 to 7 mm updated the bodies and left all three labeled Normal (H13), even after reopening. Restoring 6.6 mm restored agreement. For a new M6 loose-fit hole, choose `hole_fit="loose"` at creation. After editing a catalog hole, verify the bore and the intended catalog row before using the label in a drawing.
+
 ## Reverse direction and position checks
 
 Set `direction` to `Reverse` to cut on the opposite side of the placement plane. The native path passes the side to both finite and through-all constructors. Legacy variants keep their previous behavior.
@@ -130,7 +132,7 @@ The live recovery test used a separate saved disposable disk. A negative diamete
 
 ## Validation
 
-See the [consolidated pre-RC1 results](native-hole-validation.md) for the frozen development source. The earlier trials below supplied the initial evidence.
+See the [RC2 checks](releases/v0.3.0-readiness.md) for catalog lookup, regeneration and compatibility. See the [consolidated pre-RC1 results](native-hole-validation.md) for the frozen development source. The earlier trials below supplied the initial evidence.
 
 A FastMCP client called the registered tool on SE2021 build 221.00.00.114. Twelve cases on a 12 mm thick disk passed with and without driving placement, including the two depth references, all three taper methods and the three through-all types. Measured removal agreed with analytic volumes within 0.00001 mm³. Each saved part reopened with 12 healthy native Holes and zero extruded cutouts. Four invalid requests left count and volume checks unchanged.
 

@@ -2,6 +2,11 @@
 
 Notable changes, newest first. Dates are the day the entry landed on the branch.
 
+## Unreleased
+
+- Update the Windows pin and uv lock for Docutils from 0.22.4 to 0.23.2 after two writer advisories. See the [dependency review](../docs/releases/v0.3.0-readiness.md#dependency-review).
+- Document the catalog fit label retained after a shared bore diameter edit.
+
 ## 0.3.0rc2 · 24 December 2026
 
 - Add optional hole_size, hole_subtype and hole_fit to create_hole for ISO Metric simple holes, counterbores and countersinks.

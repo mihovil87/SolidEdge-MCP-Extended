@@ -22,9 +22,13 @@ The release includes **140 tools**. We added [17 tools](#the-17-tools-we-added) 
 
 ## Release candidate · v0.3.0rc2
 
-[The second release candidate](docs/releases/v0.3.0rc2.md) extends `create_hole` on single-model Ordered Parts. Use hole_size to select ISO Metric dimensions automatically. For a recessed screw seat, choose `counterbore` for a flat bottom or `countersink` for a cone. You can drive position with sketch dimensions, link bore diameters and select metric M threads from seven installed catalogs. Physical threads are optional.
+[The second release candidate](docs/releases/v0.3.0rc2.md) extends `create_hole` on single-model Ordered Parts. Use `hole_size` to select ISO Metric dimensions automatically. For a recessed screw seat, choose `counterbore` for a flat bottom or `countersink` for a cone. You can drive position with sketch dimensions, link bore diameters and select metric M threads from seven installed catalogs. Physical threads are optional.
 
-The stable v0.2.0 download above predates these options. See the [native Hole examples](docs/native-holes.md), [validation results](docs/native-hole-validation.md) and [scope limits](docs/known-limitations.md).
+The stable v0.2.0 download above predates these options. See the [native Hole examples](docs/native-holes.md), [RC2 validation and dependency review](docs/releases/v0.3.0-readiness.md) and [scope limits](docs/known-limitations.md).
+
+**Before editing a catalog hole**, check the actual bore against its fit. A direct diameter edit can leave the original fit label in place. See [driving dimensions](docs/native-holes.md#driving-dimensions).
+
+The review branch updates Docutils to 0.23.2 after RC2. Existing RC2 installations retain their original dependencies. See the [dependency review](docs/releases/v0.3.0-readiness.md#dependency-review).
 
 ## Requirements
 
