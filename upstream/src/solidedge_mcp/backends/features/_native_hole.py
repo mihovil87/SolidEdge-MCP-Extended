@@ -198,8 +198,29 @@ def _set_start_chamfer(data, enabled, limit):
     return dict(offset_m=offset, angle_deg=angle)
 
 
-def _verify_start_chamfer(data, expected):
-    enabled, offset, angle = data.GetStartChamfer()
+def _set_neck_chamfer(data, enabled, shoulder, remaining):
+    active, offset, angle = data.GetNeckChamfer()
+    if enabled is False:
+        if active:
+            data.SetNeckChamfer(0, offset, angle)
+        return None
+    if offset == angle == 0:
+        offset, angle = 0.0004, 60.0
+    if not (0 < offset < math.inf and 0 < angle < 90):
+        raise ValueError("Invalid native neck chamfer.")
+    # SE measures setback radially and the angle from the bore axis.
+    if offset >= shoulder or offset / math.tan(math.radians(angle)) >= remaining:
+        if enabled is True:
+            raise ValueError("Neck chamfer exceeds the shoulder or remaining bore depth.")
+        if active:
+            data.SetNeckChamfer(0, offset, angle)
+        return None
+    data.SetNeckChamfer(1, offset, angle)
+    return dict(offset_m=offset, angle_deg=angle)
+
+
+def _verify_chamfer(actual, expected, label):
+    enabled, offset, angle = actual
     if bool(enabled) != bool(expected) or (
         expected
         and not (
@@ -207,7 +228,7 @@ def _verify_start_chamfer(data, expected):
             and math.isclose(angle, expected["angle_deg"], abs_tol=1e-8)
         )
     ):
-        raise RuntimeError("Start chamfer changed during regeneration.")
+        raise RuntimeError(f"{label} chamfer changed during regeneration.")
 
 
 def _physical_thread(hole):
@@ -233,6 +254,7 @@ def create(
     hole_subtype=None,
     hole_fit=None,
     start_chamfer=None,
+    neck_chamfer=None,
 ):
     stage = "preflight"
     feature_name = None
@@ -241,6 +263,8 @@ def create(
         doc = None
         entry = None
         pitch = None
+        if neck_chamfer is not None and kind != "counterbore":
+            raise ValueError("neck_chamfer requires a counterbore.")
         if thread_standard is not None and not thread_size:
             raise ValueError("thread_standard requires thread_size.")
         standard = catalog.STANDARD if thread_standard is None else thread_standard
@@ -328,7 +352,14 @@ def create(
         limit = values.get("CounterboreDepth", math.inf if through else depth)
         chamfer = _set_start_chamfer(data, start_chamfer, limit)
         verify(data, expected)
-        _verify_start_chamfer(data, chamfer)
+        _verify_chamfer(data.GetStartChamfer(), chamfer, "Start")
+        neck = None
+        if kind == "counterbore":
+            stage = "neck_chamfer"
+            shoulder = (values["CounterboreDiameter"] - diameter) / 2
+            remaining = math.inf if through else depth - values["CounterboreDepth"]
+            neck = _set_neck_chamfer(data, neck_chamfer, shoulder, remaining)
+            _verify_chamfer(data.GetNeckChamfer(), neck, "Neck")
         stage = "placement"
         profile = doc.ProfileSets.Add().Profiles.Add(plane)
         if (
@@ -379,7 +410,9 @@ def create(
             raise RuntimeError("Physical thread state changed during regeneration.")
         removed = _check_feature(hole, model, count, before)
         verify(hole.HoleData, expected)
-        _verify_start_chamfer(hole.HoleData, chamfer)
+        _verify_chamfer(hole.HoleData.GetStartChamfer(), chamfer, "Start")
+        if kind == "counterbore":
+            _verify_chamfer(hole.HoleData.GetNeckChamfer(), neck, "Neck")
         if not through:
             verify(hole, {"Depth": depth})
         return dict(
@@ -394,6 +427,8 @@ def create(
             depth=None if through else depth,
             diameter=diameter,
             verified_data=expected,
+            neck_chamfer=neck,
+            neck_chamfer_skipped=kind == "counterbore" and neck is None and neck_chamfer is None,
             start_chamfer=chamfer,
             start_chamfer_skipped=chamfer is None and start_chamfer is None,
             removed_volume_m3=removed,

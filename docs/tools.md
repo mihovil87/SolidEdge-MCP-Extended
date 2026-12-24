@@ -1,6 +1,6 @@
 # Custom MCP tools
 
-Version 0.3.0 extends the existing core tool [create_hole](native-holes.md). It retains 140 registered tools. The 22 optional inputs added since v0.2.0 include `hole_size`, `hole_subtype` and `hole_fit` for ISO Metric lookup. The list below describes stable v0.2.0.
+Version 0.3.0 extends the existing core tool [create_hole](native-holes.md). It retains 140 registered tools. The 23 optional inputs added since v0.2.0 include `hole_size`, `hole_subtype` and `hole_fit` for ISO Metric lookup. The list below describes stable v0.2.0.
 
 Version 0.2.0 has seventeen custom tools alongside 123 core tools. See [geometric selection](geometric-selection.md) for the read-only selector and explicit units. Stable v0.1.4 has eleven custom tools. See [native parametric polygons](parametric-polygons.md) for the development tool `se_create_parametric_polygon`. See [native parametric circles](parametric-circles.md) for `se_create_parametric_circle`. Use the same registered server for rectangle, polygon or circle creation, sketch inspection, and Tyler’s `create_extrude`, which consumes the queued profile. Legacy sketch and feature lengths use metres.
 

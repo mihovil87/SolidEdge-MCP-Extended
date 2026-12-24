@@ -2,9 +2,9 @@
 
 ## v0.3.0
 
-[Stable v0.3.0](releases/v0.3.0.md) extends the RC2 modelling implementation with native entry chamfers and uses the reviewed Docutils 0.23.2 pin. The results below distinguish live CAD checks from offline dependency tests.
+[Stable v0.3.0](releases/v0.3.0.md) extends the RC2 modelling implementation with native entry and counterbore neck chamfers and uses the reviewed Docutils 0.23.2 pin. The results below distinguish live CAD checks from offline dependency tests.
 
-A separate SE2021 run with the start chamfer change verified 16 native holes after reopening. It included catalog offsets, a sharp entry control and a physical M6 thread.
+A separate SE2021 run verified 16 native holes after reopening, including eight counterbores. The test covered all five catalog counterbore subtypes, a manually dimensioned counterbore, independent start and neck opt-outs and a physical M6 thread. Measured removal matched calculated volumes for all eight counterbores. All 174 installed ISO Metric counterbore rows had a 60-degree neck angle and a setback smaller than the radial shoulder.
 
 ## v0.3.0rc2
 

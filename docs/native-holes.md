@@ -29,9 +29,15 @@ On Solid Edge 2021 build 221.00.00.114, lookup and dimensional validation covere
 
 ## Entry chamfers
 
-In v0.3.0, native `hole_type` calls enable the entry chamfer using the values Solid Edge loads from the selected catalog. If Solid Edge supplies zero for both values, including manual holes, the fallback is 0.4 mm at 45°. Set `start_chamfer=false` for a sharp entry. End and neck chamfers remain unchanged. Legacy calls without `hole_type` retain their existing geometry.
+In v0.3.0, native `hole_type` calls enable the entry chamfer using the values Solid Edge loads from the selected catalog. If Solid Edge supplies zero for both values, including manual holes, the fallback is 0.4 mm at 45°. Set `start_chamfer=false` for a sharp entry. Counterbores also enable the neck chamfer by default. Exit edges remain unchanged. Legacy calls without `hole_type` retain their existing geometry.
 
 The result gives the verified offset in metres and the angle in degrees. Automatic mode reports `start_chamfer_skipped=true` when the known finite or counterbore depth cannot accommodate the offset. Check available stock and edge clearances separately. A 90° countersink can absorb a 45° start chamfer without additional material removal.
+
+### Counterbore neck
+
+The neck chamfer breaks the inner edge where the counterbore floor meets the smaller bore. The native catalog supplies the setback and angle. For ISO Metric M10 Cheese Head with Normal fit, the start is 0.6 mm at 45 degrees and the neck is 0.6 mm at 60 degrees. Without catalog values, the neck defaults to 0.4 mm at 60 degrees.
+
+For counterbores only, set `neck_chamfer=false` to retain a sharp inner edge. The start setting is independent. Check `neck_chamfer` for the verified offset and angle. Automatic mode reports `neck_chamfer_skipped=true` when the shoulder or known remaining depth is too small. Explicit true requests fail in that case. Through holes still require a local stock check.
 
 ## Two manual examples
 

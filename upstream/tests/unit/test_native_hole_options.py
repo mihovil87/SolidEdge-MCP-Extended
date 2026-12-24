@@ -260,3 +260,60 @@ def test_start_chamfer_readback_failure(ordered):
 
 def test_legacy_rejects_explicit_chamfer():
     assert "error" in tools.create_hole(diameter=0.006, depth=0.008, start_chamfer=True)
+
+
+@pytest.mark.parametrize("offset,expected", [(0.0, 0.0004), (0.0006, 0.0006)])
+@pytest.mark.parametrize("start,neck", [(None, None), (False, None), (None, False)])
+def test_counterbore_chamfers_independent(ordered, offset, expected, start, neck):
+    _, _, hole = ordered
+    data = hole.HoleData
+    data.HoleType = native.HoleTypeConstants.igCounterboreHole
+    data.CounterboreDiameter = 0.010
+    data.CounterboreDepth = 0.003
+    data.CounterboreProfileLocationType = 149
+    data.GetNeckChamfer.return_value = (0, offset, 60.0 if offset else 0.0)
+
+    def set_neck(*args):
+        data.GetNeckChamfer.return_value = args
+
+    data.SetNeckChamfer.side_effect = set_neck
+    result = tools.create_hole(
+        hole_type="counterbore",
+        diameter=0.006,
+        depth=0.008,
+        recess_diameter=0.010,
+        counterbore_depth=0.003,
+        start_chamfer=start,
+        neck_chamfer=neck,
+    )
+    assert bool(result["start_chamfer"]) == (start is None)
+    assert not result["neck_chamfer_skipped"]
+    if neck is None:
+        assert result["neck_chamfer"] == dict(offset_m=expected, angle_deg=60.0)
+    else:
+        assert result["neck_chamfer"] is None
+        data.SetNeckChamfer.assert_not_called()
+
+
+@pytest.mark.parametrize("shoulder,remaining", [(0.0003, 0.002), (0.002, 0.0002)])
+def test_neck_chamfer_needs_room(shoulder, remaining):
+    data = MagicMock()
+    data.GetNeckChamfer.return_value = (0, 0.0004, 60.0)
+    assert native._set_neck_chamfer(data, None, shoulder, remaining) is None
+    with pytest.raises(ValueError):
+        native._set_neck_chamfer(data, True, shoulder, remaining)
+    data.SetNeckChamfer.assert_not_called()
+
+
+@pytest.mark.parametrize("kind", [None, "regular", "countersink", "tapped"])
+def test_neck_requires_counterbore(ordered, kind):
+    doc, _, _ = ordered
+    assert "error" in tools.create_hole(
+        hole_type=kind, diameter=0.006, depth=0.008, neck_chamfer=True
+    )
+    doc.HoleDataCollection.Add.assert_not_called()
+
+
+def test_neck_readback_mismatch():
+    with pytest.raises(RuntimeError, match="Neck"):
+        native._verify_chamfer((1, 0.0005, 60.0), dict(offset_m=0.0004, angle_deg=60.0), "Neck")

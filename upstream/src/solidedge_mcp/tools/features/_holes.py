@@ -68,6 +68,7 @@ def create_hole(
     ]
     | None = None,
     start_chamfer: bool | None = None,
+    neck_chamfer: bool | None = None,
 ) -> dict[str, Any]:
     """Create a hole at (x, y) on a reference plane.
 
@@ -82,6 +83,8 @@ def create_hole(
     hole_subtype. Drill fit is exact. Dowel requires nominal, clearance, press
     or transitional. Depth is independent. Native holes default to a start chamfer
     using the selected Solid Edge values or 0.4 mm at 45 degrees if unspecified.
+    Counterbores also default to the catalog neck chamfer (fallback 0.4 mm
+    at 60 degrees). Set neck_chamfer=false to leave the inner shoulder sharp.
     Set start_chamfer=false to disable. A matching countersink can absorb the cut.
     Auto skips when the known entry depth is too short. Check local stock and edge
     clearance separately. Legacy methods without hole_type keep their previous behavior.
@@ -152,12 +155,14 @@ def create_hole(
             hole_subtype,
             hole_fit,
             start_chamfer,
+            neck_chamfer,
         )
     if (
         thread_size is not None
         or any(v is not None for v in (hole_size, hole_subtype, hole_fit))
         or thread_standard is not None
         or start_chamfer is not None
+        or neck_chamfer is not None
         or physical_thread
         or drive_position
         or any(v is not None for v in options.values())
